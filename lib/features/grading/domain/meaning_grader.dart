@@ -29,7 +29,7 @@ class MeaningGrade extends Equatable {
 /// synonyms and paraphrases pass, rather than matched against a fixed list.
 ///
 /// STUB SEAM: [StubMeaningGrader] approximates this with string heuristics. The
-/// real implementation will call an LLM via Firebase (Vertex AI / Gemini), most
+/// real implementation will call an LLM via Firebase (Firebase AI Logic / Gemini), most
 /// likely behind a Cloud Function, and implement this same interface.
 abstract interface class MeaningGrader {
   Future<MeaningGrade> grade({

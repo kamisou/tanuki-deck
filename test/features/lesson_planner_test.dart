@@ -6,7 +6,7 @@ import 'package:japanese_learning_app/features/subjects/domain/subject.dart';
 
 void main() {
   const planner = LessonPlanner();
-  final now = DateTime(2026, 6, 1);
+  final now = DateTime(2026, 6);
 
   const k1 = Subject(
     id: 1,
@@ -37,7 +37,7 @@ void main() {
   const all = [k1, v1, k2];
 
   ReviewState state(int id, SrsStage stage) =>
-      ReviewState(subjectId: id, stage: stage, startedAt: DateTime(2026, 5, 1));
+      ReviewState(subjectId: id, stage: stage, startedAt: DateTime(2026, 5));
 
   group('prerequisite gating', () {
     test('vocabulary is locked until its component kanji is learned', () {

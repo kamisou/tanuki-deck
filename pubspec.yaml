@@ -48,14 +48,17 @@ dependencies:
   # platform font automatically.
   google_fonts: ^6.2.1
 
-  # --- Firebase seams (uncomment once a Firebase project is wired up) ---
-  # These back the real SubjectDataSource, ProgressSyncDataSource and the
-  # remote MeaningGrader (Vertex AI / Gemini). The app runs fully on stubs
-  # without them, so they stay commented until `flutterfire configure` runs.
+  # --- Firebase ---
+  # Back the real SubjectDataSource (Firestore), ProgressSyncDataSource
+  # (Firestore, scoped per signed-in user via firebase_auth) and, later, the
+  # remote MeaningGrader (Firebase AI Logic / Gemini).
   firebase_core: ^4.10.0
   cloud_firestore: ^6.5.0
-  # firebase_auth: ^5.3.4
-  # firebase_vertexai: ^1.4.0
+  firebase_auth: ^6.5.2
+  google_sign_in: ^7.2.0
+  sign_in_with_apple: ^8.1.0
+  crypto: ^3.0.7
+  # firebase_ai: ^3.12.0
 
 dev_dependencies:
   flutter_test:

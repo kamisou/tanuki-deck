@@ -33,7 +33,6 @@ class AppTheme {
   static ThemeData light() => dark();
   static ThemeData dark() {
     const scheme = ColorScheme.dark(
-      brightness: Brightness.dark,
       primary: brand,
       onPrimary: Colors.white,
       primaryContainer: Color(0xFF3A1716),

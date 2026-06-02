@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/srs/srs_stage.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../auth/application/auth_providers.dart';
 import '../../lessons/application/lesson_providers.dart';
 import '../../progress/application/progress_controller.dart';
 import '../../reviews/application/review_providers.dart';
@@ -24,6 +25,11 @@ class DashboardScreen extends ConsumerWidget {
             tooltip: 'Subscription',
             icon: const Icon(Icons.workspace_premium_outlined),
             onPressed: () => context.push('/paywall'),
+          ),
+          IconButton(
+            tooltip: 'Sign out',
+            icon: const Icon(Icons.logout_rounded),
+            onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
           ),
           const SizedBox(width: 4),
         ],

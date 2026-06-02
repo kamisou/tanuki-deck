@@ -9,14 +9,13 @@ meaning and furigana, so forget kun-yomi or on-yomi, only use the most used read
 
 ## Running
 
-This project is pinned to Flutter **stable** via [fvm](https://fvm.app/).
-
 ```bash
-fvm install            # if the pinned version isn't cached
-fvm flutter pub get
-fvm flutter run        # on an attached Android/iOS device or emulator
-fvm flutter test       # unit + widget tests
-fvm flutter analyze
+flutter pub get
+flutter pub add    # add dependencies this way
+fltuter pub upgrade --major-versions # upgrade outdated dependencies
+flutter run        # on an attached Android/iOS device or emulator
+flutter test       # unit + widget tests
+flutter analyze
 ```
 
 ## How it works

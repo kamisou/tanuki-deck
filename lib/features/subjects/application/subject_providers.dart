@@ -1,14 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../data/stub_subject_data_source.dart';
+import '../../../core/firebase/firebase_providers.dart';
+import '../data/firestore_subject_data_source.dart';
 import '../data/subject_data_source.dart';
 import '../domain/subject.dart';
 import '../domain/subject_repository.dart';
 
-/// The catalogue data source. Override this in `ProviderScope` to swap the stub
-/// for a Firebase-backed implementation later.
+/// The catalogue data source. Backed by Cloud Firestore; override in
+/// `ProviderScope` with [StubSubjectDataSource] to run fully offline or in tests.
 final subjectDataSourceProvider = Provider<SubjectDataSource>((ref) {
-  return StubSubjectDataSource();
+  return FirestoreSubjectDataSource(ref.watch(firestoreProvider));
 });
 
 final subjectRepositoryProvider = Provider<SubjectRepository>((ref) {

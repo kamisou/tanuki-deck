@@ -6,20 +6,6 @@ are graded semantically by an LLM** (so synonyms and paraphrases are accepted),
 while **readings (furigana)** are graded deterministically. Kanji are quizzed on
 meaning only; vocabulary on meaning *and* reading.
 
-## Running
-
-Pinned to Flutter **stable** via [fvm](https://fvm.app/).
-
-```bash
-fvm install            # if the pinned version isn't cached
-fvm flutter pub get
-fvm flutter run        # on an attached Android/iOS device or emulator
-fvm flutter test       # unit + widget tests
-fvm flutter analyze
-```
-
-The app runs fully on **stubs** — no backend required.
-
 ## Architecture
 
 Feature-first with `data` / `domain` / `presentation` (+ `application` for
@@ -61,7 +47,7 @@ Swap each by overriding its Riverpod provider in `ProviderScope` (see
 | Kanji/vocab catalogue | `SubjectDataSource` | `StubSubjectDataSource` (seed data) | Firestore / bundled dataset |
 | Progress sync | `ProgressSyncDataSource` | `NoopProgressSyncDataSource` | Firestore (per-user) |
 | Progress storage | `ProgressLocalDataSource` | `InMemoryProgressLocalDataSource` | sqflite / Hive |
-| **Meaning grading (LLM)** | `MeaningGrader` | `StubMeaningGrader` (heuristics) | Firebase Vertex AI / Gemini |
+| **Meaning grading (LLM)** | `MeaningGrader` | `StubMeaningGrader` (heuristics) | Firebase Ai Logic / Gemini |
 | Subscription | `SubscriptionDataSource` | `StubSubscriptionDataSource` | Store SDK + Firebase entitlement |
 
 The reading grader (`ReadingGrader`) is deterministic and needs no backend.

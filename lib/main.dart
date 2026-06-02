@@ -8,9 +8,9 @@ import 'app.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  // and override the stub providers (subjectDataSourceProvider,
-  // progressSyncDataSourceProvider, meaningGraderProvider,
-  // subscriptionDataSourceProvider) in the ProviderScope below with their
-  // Firebase-backed implementations.
+  // The app gates behind sign-in (Google / Apple) via the router; the catalogue
+  // and per-user progress sync read from Firestore. The meaning grader and
+  // subscription flow still need their real backends (an LLM and a store
+  // billing SDK respectively) wired in via overrides.
   runApp(const ProviderScope(child: JapaneseLearningApp()));
 }
