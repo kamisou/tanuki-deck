@@ -18,8 +18,6 @@ class Subject extends Equatable {
     required this.lessonPosition,
     this.readings = const [],
     this.componentSubjectIds = const [],
-    this.meaningMnemonic = '',
-    this.readingMnemonic = '',
   });
 
   final int id;
@@ -43,9 +41,6 @@ class Subject extends Equatable {
 
   /// Curated ordering used by the lesson planner to prioritise lessons.
   final int lessonPosition;
-
-  final String meaningMnemonic;
-  final String readingMnemonic;
 
   String get primaryMeaning => meanings.isNotEmpty ? meanings.first : '';
 

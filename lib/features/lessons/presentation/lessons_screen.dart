@@ -112,8 +112,6 @@ class _LessonDetails extends StatelessWidget {
           child: Text(subject.meanings.join(', '),
               style: Theme.of(context).textTheme.headlineSmall),
         ),
-        if (subject.meaningMnemonic.isNotEmpty)
-          _Mnemonic(text: subject.meaningMnemonic),
         if (subject.quizzesReading) ...[
           const SizedBox(height: 8),
           _Section(
@@ -125,8 +123,6 @@ class _LessonDetails extends StatelessWidget {
                     .headlineSmall
                     ?.copyWith(fontWeight: FontWeight.w600)),
           ),
-          if (subject.readingMnemonic.isNotEmpty)
-            _Mnemonic(text: subject.readingMnemonic),
         ],
       ],
     );
@@ -155,37 +151,6 @@ class _Section extends StatelessWidget {
                   letterSpacing: 1.4)),
           const SizedBox(height: 6),
           child,
-        ],
-      ),
-    );
-  }
-}
-
-class _Mnemonic extends StatelessWidget {
-  const _Mnemonic({required this.text});
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      margin: const EdgeInsets.only(top: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: theme.colorScheme.outlineVariant),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.lightbulb_outline_rounded,
-              size: 18, color: theme.colorScheme.onSurfaceVariant),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(text,
-                style: theme.textTheme.bodyMedium?.copyWith(height: 1.45)),
-          ),
         ],
       ),
     );

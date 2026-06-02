@@ -5,7 +5,12 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "japanese-learning-app",
+            "name": "Launch",
+            "request": "launch",
+            "type": "dart"
+        },
+        {
+            "name": "Launch (Using Emulator)",
             "request": "launch",
             "type": "dart",
             "args": [

@@ -20,7 +20,7 @@ flutter analyze
 
 ## How it works
 
-- **Lessons** introduce new subjects (character, meaning, readings, mnemonics).
+- **Lessons** introduce new subjects (character, meaning, readings).
 - **Reviews** quiz you on each due subject's *meaning* (free text, graded
   semantically) and *reading* (rōmaji or kana, graded deterministically).
 - An **SRS engine** moves items through Apprentice → Guru → Master → Enlightened

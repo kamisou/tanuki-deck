@@ -36,7 +36,7 @@ class LessonSessionState {
 }
 
 /// Walks the learner through a batch of new subjects (character, meaning,
-/// readings, mnemonics) and commits them into the SRS when finished.
+/// readings) and commits them into the SRS when finished.
 class LessonSessionController extends AutoDisposeNotifier<LessonSessionState> {
   @override
   LessonSessionState build() {

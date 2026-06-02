@@ -48,8 +48,6 @@ class FirestoreSubjectDataSource implements SubjectDataSource {
       readings: strings(data['readings']),
       componentSubjectIds: ints(data['componentSubjectIds']),
       lessonPosition: (data['lessonPosition'] as num).toInt(),
-      meaningMnemonic: data['meaningMnemonic'] as String? ?? '',
-      readingMnemonic: data['readingMnemonic'] as String? ?? '',
     );
   }
 }

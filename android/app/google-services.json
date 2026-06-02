@@ -28,6 +28,10 @@
             "package_name": "br.com.kamis.japanese_srs",
             "certificate_hash": "ad5ca3c52116e745b7b8639d008aa1a83efc0eb0"
           }
+        },
+        {
+          "client_id": "746595624595-ef3ohon7bedmqcvmlsnrcj834tjagd72.apps.googleusercontent.com",
+          "client_type": 3
         }
       ],
       "api_key": [
@@ -37,7 +41,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "746595624595-ef3ohon7bedmqcvmlsnrcj834tjagd72.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
