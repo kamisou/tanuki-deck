@@ -86,23 +86,40 @@ dev_dependencies:
   mockito: ^5.7.0
   build_runner: ^2.15.0
 
-# Launcher icon generation (assets/images/icon.png is the Tanuki Deck logo).
+# Launcher icon generation. The source art (assets/images/icon.png) is a small,
+# centred Tanuki figure on a transparent canvas, so the assets below are derived
+# from it (see tooling notes) at the sizes each Android icon layer expects:
+#   - icon_legacy.png      square, background baked in (Android <= 7.1 mipmaps)
+#   - icon_foreground.png  full-bleed figure (adaptive foreground, Android 8+)
+#   - icon_monochrome.png  white silhouette (themed icons, Android 13+)
+# Regenerate with:  dart run flutter_launcher_icons
 flutter_launcher_icons:
   android: true
-  image_path: "assets/images/icon.png"
-  # The logo already sits on its dark background, so use it as the adaptive
-  # foreground over a matching background colour for Android 8+.
+  ios: false
+  min_sdk_android: 21
+  # Legacy round/square icons for pre-adaptive launchers, with the brand
+  # background composited in so the figure isn't a tiny transparent blob.
+  image_path: "assets/images/icon_legacy.png"
+  # Adaptive icon (Android 8+): the figure fills the foreground edge-to-edge so
+  # the tool's safe-zone inset leaves it correctly sized under any mask shape.
   adaptive_icon_background: "#100812"
-  adaptive_icon_foreground: "assets/images/icon.png"
+  adaptive_icon_foreground: "assets/images/icon_foreground.png"
+  # Themed icon (Android 13+): tinted by the system from this silhouette.
+  adaptive_icon_monochrome: "assets/images/icon_monochrome.png"
 
-# Native launch screen shown while Flutter boots — the logo centred on the
-# brand's dark background, in both light and dark OS themes.
+# Native launch screen shown while Flutter boots — the figure centred on the
+# brand's dark background, in both light and dark OS themes. The Android 12+
+# splash masks its image to a circle, so it uses a larger-margin variant.
+# Regenerate with:  dart run flutter_native_splash:create
 flutter_native_splash:
+  android: true
+  ios: false
+  web: false
   color: "#100812"
-  image: "assets/images/icon.png"
+  image: "assets/images/splash.png"
   android_12:
     color: "#100812"
-    image: "assets/images/icon.png"
+    image: "assets/images/splash_android12.png"
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
