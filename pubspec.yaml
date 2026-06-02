@@ -44,13 +44,17 @@ dependencies:
   # Value equality for domain models / states.
   equatable: ^2.0.7
 
+  # Modern typography (Inter) for the UI. CJK learning data falls back to the
+  # platform font automatically.
+  google_fonts: ^6.2.1
+
   # --- Firebase seams (uncomment once a Firebase project is wired up) ---
   # These back the real SubjectDataSource, ProgressSyncDataSource and the
   # remote MeaningGrader (Vertex AI / Gemini). The app runs fully on stubs
   # without them, so they stay commented until `flutterfire configure` runs.
-  # firebase_core: ^3.8.0
+  firebase_core: ^4.10.0
+  cloud_firestore: ^6.5.0
   # firebase_auth: ^5.3.4
-  # cloud_firestore: ^5.6.0
   # firebase_vertexai: ^1.4.0
 
 dev_dependencies:

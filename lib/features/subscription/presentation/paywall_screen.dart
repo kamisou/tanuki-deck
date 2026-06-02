@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../application/subscription_providers.dart';
 import '../domain/subscription.dart';
 
@@ -24,19 +25,31 @@ class PaywallScreen extends ConsumerWidget {
             return _ActiveState(plan: sub.plan, onClose: () => context.pop());
           }
           return ListView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             children: [
+              Container(
+                height: 64,
+                width: 64,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppTheme.brand.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: const Icon(Icons.workspace_premium_rounded,
+                    color: AppTheme.brand, size: 32),
+              ),
+              const SizedBox(height: 20),
               Text('Learn the whole language',
-                  style: theme.textTheme.headlineSmall
-                      ?.copyWith(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 8),
+                  style: theme.textTheme.headlineMedium
+                      ?.copyWith(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 10),
               Text(
                 'Levels 1–3 are free. Subscribe to unlock every level, with '
                 'LLM-graded meanings that accept your own words.',
-                style: theme.textTheme.bodyMedium
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant, height: 1.45),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 28),
               _PlanCard(
                 title: 'Monthly',
                 price: '\$8.99 / month',
@@ -78,7 +91,8 @@ class PaywallScreen extends ConsumerWidget {
     await controller.purchase(plan);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Subscription active — all levels unlocked!')),
+        const SnackBar(
+            content: Text('Subscription active — all levels unlocked!')),
       );
       context.pop();
     }
@@ -101,21 +115,63 @@ class _PlanCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        title: Text(title,
-            style: theme.textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w700)),
-        subtitle: Text(price),
-        trailing: highlight != null
-            ? Chip(
-                label: Text(highlight!),
-                backgroundColor: theme.colorScheme.primaryContainer,
-              )
-            : const Icon(Icons.chevron_right),
-        onTap: onTap,
+    final featured = highlight != null;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      decoration: BoxDecoration(
+        color: featured
+            ? AppTheme.brand.withValues(alpha: 0.1)
+            : theme.colorScheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: featured ? AppTheme.brand : theme.colorScheme.outline,
+          width: featured ? 1.5 : 1,
+        ),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(20),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title,
+                          style: theme.textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 2),
+                      Text(price,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant)),
+                    ],
+                  ),
+                ),
+                if (highlight != null)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: AppTheme.brand,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(highlight!,
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700)),
+                  )
+                else
+                  Icon(Icons.chevron_right_rounded,
+                      color: theme.colorScheme.onSurfaceVariant),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -135,16 +191,22 @@ class _ActiveState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.workspace_premium,
-                size: 64, color: theme.colorScheme.primary),
+            Icon(Icons.workspace_premium_rounded,
+                size: 72, color: theme.colorScheme.primary),
             const SizedBox(height: 16),
-            Text('You\'re subscribed', style: theme.textTheme.headlineSmall),
+            Text('You\'re subscribed',
+                style: theme.textTheme.headlineSmall
+                    ?.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
             Text('Plan: ${plan.name} · all levels unlocked',
                 style: theme.textTheme.bodyMedium
                     ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-            const SizedBox(height: 24),
-            FilledButton(onPressed: onClose, child: const Text('Continue')),
+            const SizedBox(height: 28),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                  onPressed: onClose, child: const Text('Continue')),
+            ),
           ],
         ),
       ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../../presentation/components/subject_widgets.dart';
 import '../../subjects/domain/subject.dart';
 import '../application/lesson_session_controller.dart';
@@ -22,38 +23,47 @@ class LessonsScreen extends ConsumerWidget {
     }
 
     final subject = session.current;
+    final accent = levelColor(subject.level);
+    final progress = (session.index + 1) / session.batch.length;
+
     return Scaffold(
       appBar: AppBar(
         title: Text('Lesson ${session.index + 1} of ${session.batch.length}'),
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(4),
+          preferredSize: const Size.fromHeight(3),
           child: LinearProgressIndicator(
-            value: (session.index + 1) / session.batch.length,
+            value: progress,
+            minHeight: 3,
+            color: accent,
+            backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
           ),
         ),
       ),
       body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
         children: [
           CharacterBanner(subject: subject),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: _LessonDetails(subject: subject),
-          ),
+          const SizedBox(height: 20),
+          _LessonDetails(subject: subject),
         ],
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
           child: Row(
+            spacing: 16,
             children: [
-              if (session.index > 0)
-                OutlinedButton(
-                  onPressed: controller.previous,
-                  child: const Text('Back'),
+              if (session.index > 0) ...[
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: controller.previous,
+                    child: const Text('Back'),
+                  ),
                 ),
-              if (session.index > 0) const SizedBox(width: 12),
+              ],
               Expanded(
                 child: FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: accent),
                   onPressed: () async {
                     if (session.isLast) {
                       await controller.commit();
@@ -87,24 +97,20 @@ class _LessonDetails extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
             SubjectTypeBadge(type: subject.type),
-            const Spacer(),
-            Text('Level ${subject.level}',
-                style: theme.textTheme.labelMedium
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
           ],
         ),
         const SizedBox(height: 16),
         _Section(
           title: 'Meaning',
+          accent: levelColor(subject.level),
           child: Text(subject.meanings.join(', '),
-              style: theme.textTheme.titleLarge),
+              style: Theme.of(context).textTheme.headlineSmall),
         ),
         if (subject.meaningMnemonic.isNotEmpty)
           _Mnemonic(text: subject.meaningMnemonic),
@@ -112,9 +118,12 @@ class _LessonDetails extends StatelessWidget {
           const SizedBox(height: 8),
           _Section(
             title: 'Reading',
+            accent: levelColor(subject.level),
             child: Text(subject.readings.join('、'),
-                style: theme.textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w500)),
+                style: Theme.of(context)
+                    .textTheme
+                    .headlineSmall
+                    ?.copyWith(fontWeight: FontWeight.w600)),
           ),
           if (subject.readingMnemonic.isNotEmpty)
             _Mnemonic(text: subject.readingMnemonic),
@@ -125,23 +134,26 @@ class _LessonDetails extends StatelessWidget {
 }
 
 class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.child});
+  const _Section(
+      {required this.title, required this.child, required this.accent});
   final String title;
   final Widget child;
+  final Color accent;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.only(top: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(title.toUpperCase(),
               style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                  letterSpacing: 1.2)),
-          const SizedBox(height: 4),
+                  color: accent,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.4)),
+          const SizedBox(height: 6),
           child,
         ],
       ),
@@ -157,13 +169,25 @@ class _Mnemonic extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      margin: const EdgeInsets.only(top: 8),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
+        color: theme.colorScheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
       ),
-      child: Text(text, style: theme.textTheme.bodyMedium),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.lightbulb_outline_rounded,
+              size: 18, color: theme.colorScheme.onSurfaceVariant),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(text,
+                style: theme.textTheme.bodyMedium?.copyWith(height: 1.45)),
+          ),
+        ],
+      ),
     );
   }
 }

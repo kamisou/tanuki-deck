@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "746595624595",
+    "project_id": "kamisou-japanese-srs-app",
+    "storage_bucket": "kamisou-japanese-srs-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:746595624595:android:fcd918994317148c704f66",
+        "android_client_info": {
+          "package_name": "com.nihongo.japanese_learning_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAqdz9d212NXR6ojHRvgphiQcJ6RwAEl6A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

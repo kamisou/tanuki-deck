@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/srs/srs_stage.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../lessons/application/lesson_providers.dart';
 import '../../progress/application/progress_controller.dart';
 import '../../reviews/application/review_providers.dart';
@@ -17,13 +18,14 @@ class DashboardScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('日本語', style: TextStyle(fontWeight: FontWeight.w700)),
+        title: const Text('Nihongo'),
         actions: [
           IconButton(
             tooltip: 'Subscription',
             icon: const Icon(Icons.workspace_premium_outlined),
             onPressed: () => context.push('/paywall'),
           ),
+          const SizedBox(width: 4),
         ],
       ),
       body: catalogue.when(
@@ -45,23 +47,24 @@ class _DashboardBody extends ConsumerWidget {
     final reviews = ref.watch(dueReviewsProvider);
     final level = ref.watch(unlockedLevelProvider);
     final blockedByPaywall = ref.watch(isBlockedByPaywallProvider);
-    final progress = ref.watch(progressControllerProvider).valueOrNull ?? const {};
+    final progress =
+        ref.watch(progressControllerProvider).valueOrNull ?? const {};
 
     final burned =
         progress.values.where((s) => s.stage == SrsStage.burned).length;
     final passed = progress.values.where((s) => s.isPassed).length;
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
       children: [
-        Text('Level $level',
-            style: theme.textTheme.titleMedium
-                ?.copyWith(color: theme.colorScheme.primary)),
-        const SizedBox(height: 4),
-        Text('Keep your reviews up to grow your kanji & vocabulary.',
-            style: theme.textTheme.bodyMedium
-                ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        Text(
+          'Keep your reviews up to grow your\nkanji & vocabulary.',
+          style: theme.textTheme.titleMedium
+              ?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.3),
+        ),
         const SizedBox(height: 20),
+        _LevelHero(level: level),
+        const SizedBox(height: 16),
         Row(
           children: [
             Expanded(
@@ -69,19 +72,19 @@ class _DashboardBody extends ConsumerWidget {
                 title: 'Lessons',
                 count: lessons.length,
                 subtitle: 'new items',
-                icon: Icons.school_outlined,
-                color: theme.colorScheme.primary,
+                icon: Icons.auto_stories_rounded,
+                color: levelColor(level),
                 onTap: lessons.isEmpty ? null : () => context.push('/lessons'),
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 14),
             Expanded(
               child: _ActionCard(
                 title: 'Reviews',
                 count: reviews.length,
                 subtitle: 'due now',
-                icon: Icons.refresh,
-                color: theme.colorScheme.tertiary,
+                icon: Icons.bolt_rounded,
+                color: AppTheme.brand,
                 onTap: reviews.isEmpty ? null : () => context.push('/reviews'),
               ),
             ),
@@ -91,32 +94,113 @@ class _DashboardBody extends ConsumerWidget {
           const SizedBox(height: 16),
           _PaywallBanner(onTap: () => context.push('/paywall')),
         ],
-        const SizedBox(height: 24),
-        Text('Progress', style: theme.textTheme.titleMedium),
-        const SizedBox(height: 8),
+        const SizedBox(height: 28),
+        Padding(
+          padding: const EdgeInsets.only(left: 4),
+          child: Text('Progress',
+              style: theme.textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w700)),
+        ),
+        const SizedBox(height: 12),
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 12),
             child: Row(
               children: [
                 _Stat(label: 'Learned', value: progress.length),
+                _StatDivider(),
                 _Stat(label: 'Guru+', value: passed),
+                _StatDivider(),
                 _Stat(label: 'Burned', value: burned),
               ],
             ),
           ),
         ),
         if (lessons.isEmpty && reviews.isEmpty) ...[
-          const SizedBox(height: 24),
+          const SizedBox(height: 28),
           Center(
             child: Text(
               'All caught up — check back when reviews are due. 🎉',
+              textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium
                   ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
           ),
         ],
       ],
+    );
+  }
+}
+
+/// Hero card for the learner's current level, painted in that level's colour.
+class _LevelHero extends StatelessWidget {
+  const _LevelHero({required this.level});
+  final int level;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = levelColor(level);
+    return Container(
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        gradient: levelGradient(level),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: color.withValues(alpha: 0.35),
+            blurRadius: 28,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'CURRENT LEVEL',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.85),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Level $level',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 34,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            height: 56,
+            width: 56,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.2),
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white.withValues(alpha: 0.4)),
+            ),
+            child: Text(
+              '$level',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -143,23 +227,39 @@ class _ActionCard extends StatelessWidget {
     final theme = Theme.of(context);
     final enabled = onTap != null;
     return Opacity(
-      opacity: enabled ? 1 : 0.55,
+      opacity: enabled ? 1 : 0.5,
       child: Card(
-        color: color.withValues(alpha: 0.12),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(22),
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(icon, color: color),
-                const SizedBox(height: 12),
-                Text('$count',
-                    style: theme.textTheme.headlineMedium
-                        ?.copyWith(fontWeight: FontWeight.w700, color: color)),
-                Text(title, style: theme.textTheme.titleSmall),
+                Container(
+                  height: 40,
+                  width: 40,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(icon, color: color, size: 22),
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  '$count',
+                  style: theme.textTheme.displaySmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: color,
+                    letterSpacing: -1,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(title,
+                    style: theme.textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w600)),
                 Text(subtitle,
                     style: theme.textTheme.bodySmall
                         ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
@@ -184,13 +284,26 @@ class _Stat extends StatelessWidget {
       child: Column(
         children: [
           Text('$value',
-              style: theme.textTheme.headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.w700)),
+              style: theme.textTheme.headlineMedium
+                  ?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 2),
           Text(label,
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w500)),
         ],
       ),
+    );
+  }
+}
+
+class _StatDivider extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 1,
+      height: 36,
+      color: Theme.of(context).colorScheme.outlineVariant,
     );
   }
 }
@@ -203,13 +316,45 @@ class _PaywallBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Card(
-      color: theme.colorScheme.secondaryContainer,
-      child: ListTile(
-        leading: const Icon(Icons.lock_outline),
-        title: const Text('Unlock level 4 and beyond'),
-        subtitle: const Text('Levels 1–3 are free. Subscribe to continue.'),
-        trailing: const Icon(Icons.chevron_right),
+      color: AppTheme.brand.withValues(alpha: 0.12),
+      child: InkWell(
         onTap: onTap,
+        borderRadius: BorderRadius.circular(22),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                height: 42,
+                width: 42,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppTheme.brand.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.lock_outline_rounded,
+                    color: AppTheme.brand),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Unlock level 4 and beyond',
+                        style: theme.textTheme.titleSmall
+                            ?.copyWith(fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 2),
+                    Text('Levels 1–3 are free. Subscribe to continue.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant)),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded,
+                  color: theme.colorScheme.onSurfaceVariant),
+            ],
+          ),
+        ),
       ),
     );
   }
