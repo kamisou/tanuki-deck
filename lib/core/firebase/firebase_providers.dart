@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The app's shared [FirebaseFirestore] instance.
@@ -20,4 +22,17 @@ final firebaseAuthProvider = Provider<FirebaseAuth>((ref) {
 /// sign out, token refresh). Null while unauthenticated.
 final authStateProvider = StreamProvider<User?>((ref) {
   return ref.watch(firebaseAuthProvider).authStateChanges();
+});
+
+/// The app's shared [FirebaseAnalytics] instance. Used directly for event
+/// logging and to back the router's [FirebaseAnalyticsObserver] for automatic
+/// screen tracking. Overridable in tests with a fake.
+final firebaseAnalyticsProvider = Provider<FirebaseAnalytics>((ref) {
+  return FirebaseAnalytics.instance;
+});
+
+/// The app's shared [FirebaseCrashlytics] instance, for recording non-fatal
+/// errors alongside the global handlers wired up in `main`.
+final firebaseCrashlyticsProvider = Provider<FirebaseCrashlytics>((ref) {
+  return FirebaseCrashlytics.instance;
 });

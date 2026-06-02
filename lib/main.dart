@@ -1,4 +1,6 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:japanese_learning_app/firebase_options.dart';
@@ -14,6 +16,24 @@ Future<void> main() async {
   if (FirebaseEnvironment.useEmulators) {
     await connectToFirebaseEmulators();
   }
+
+  // Crash & error reporting. Don't ship debug-session crashes to the dashboard;
+  // collect only in release/profile builds.
+  final crashlytics = FirebaseCrashlytics.instance;
+  await crashlytics.setCrashlyticsCollectionEnabled(!kDebugMode);
+  // Route framework errors (build/layout/paint) to Crashlytics, then keep
+  // Flutter's default console logging.
+  final originalOnError = FlutterError.onError;
+  FlutterError.onError = (details) {
+    crashlytics.recordFlutterFatalError(details);
+    originalOnError?.call(details);
+  };
+  // Catch errors that escape the Flutter framework (e.g. in async callbacks).
+  PlatformDispatcher.instance.onError = (error, stack) {
+    crashlytics.recordError(error, stack, fatal: true);
+    return true;
+  };
+
   // The app gates behind sign-in (Google / Apple) via the router; the catalogue
   // and per-user progress sync read from Firestore. Meaning answers are graded
   // semantically by Gemini (Firebase AI Logic); the subscription flow is backed

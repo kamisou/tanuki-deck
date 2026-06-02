@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/firebase/firebase_providers.dart';
 import '../../grading/application/grading_providers.dart';
 import '../../grading/domain/meaning_grader.dart';
 import '../../progress/application/progress_controller.dart';
@@ -43,9 +44,15 @@ class ReviewSessionController extends AutoDisposeNotifier<ReviewSessionState> {
       grade = await ref
           .read(meaningGraderProvider)
           .grade(subject: subject, answer: answer);
-    } catch (_) {
+    } catch (error, stack) {
       // Grader unreachable or returned garbage (e.g. offline). Let the learner
-      // retry the same prompt without counting it against their SRS progress.
+      // retry the same prompt without counting it against their SRS progress,
+      // but record it as a non-fatal so grader outages are visible.
+      ref.read(firebaseCrashlyticsProvider).recordError(
+            error,
+            stack,
+            reason: 'Meaning grading failed for subject ${subject.id}',
+          );
       state = state.copyWith(
         grading: false,
         feedback: ReviewFeedback(
@@ -120,6 +127,13 @@ class ReviewSessionController extends AutoDisposeNotifier<ReviewSessionState> {
         );
 
     final flawless = state.meaningIncorrect == 0 && state.readingIncorrect == 0;
+    ref.read(firebaseAnalyticsProvider).logEvent(
+      name: 'review_item_completed',
+      parameters: {
+        'subject_type': subject.type.name,
+        'flawless': flawless ? 1 : 0,
+      },
+    );
     state = state.copyWith(
       grading: false,
       completedItems: state.completedItems + 1,

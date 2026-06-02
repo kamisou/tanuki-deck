@@ -1,4 +1,6 @@
+import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -19,6 +21,52 @@ class _FakeUser implements User {
   dynamic noSuchMethod(Invocation invocation) => null;
 }
 
+/// No-op analytics so the router (its [FirebaseAnalyticsObserver] and user-id
+/// sync) can be built without an initialised Firebase app. Methods touched
+/// during navigation must return a real Future.
+class _FakeAnalytics implements FirebaseAnalytics {
+  @override
+  Future<void> logScreenView({
+    String? screenClass,
+    String? screenName,
+    Map<String, Object>? parameters,
+    AnalyticsCallOptions? callOptions,
+  }) async {}
+
+  @override
+  Future<void> setUserId({String? id, AnalyticsCallOptions? callOptions}) async {}
+
+  @override
+  Future<void> logEvent({
+    required String name,
+    Map<String, Object>? parameters,
+    List<AnalyticsEventItem>? items,
+    AnalyticsCallOptions? callOptions,
+  }) async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+/// No-op crash reporter for the same reason as [_FakeAnalytics].
+class _FakeCrashlytics implements FirebaseCrashlytics {
+  @override
+  Future<void> setUserIdentifier(String identifier) async {}
+
+  @override
+  Future<void> recordError(
+    dynamic exception,
+    StackTrace? stack, {
+    dynamic reason,
+    Iterable<Object> information = const [],
+    bool? printDetails,
+    bool fatal = false,
+  }) async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
+
 void main() {
   setUpAll(() {
     // Keep tests offline & deterministic: don't fetch web fonts at runtime.
@@ -32,6 +80,10 @@ void main() {
           // Pretend a user is signed in so the auth gate lets us through,
           // without touching Firebase.
           authStateProvider.overrideWith((ref) => Stream.value(_FakeUser())),
+          // Keep observability off Firebase: the router builds an analytics
+          // observer and tags crash reports with the user id at construction.
+          firebaseAnalyticsProvider.overrideWithValue(_FakeAnalytics()),
+          firebaseCrashlyticsProvider.overrideWithValue(_FakeCrashlytics()),
           // Keep the test offline: in-memory seed instead of Firestore, and no
           // remote progress sync.
           subjectDataSourceProvider.overrideWithValue(StubSubjectDataSource()),

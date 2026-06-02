@@ -65,6 +65,8 @@ dependencies:
   # SubscriptionDataSource. The client drives the purchase/restore flow;
   # entitlement is validated server-side later. See StoreSubscriptionDataSource.
   in_app_purchase: ^3.2.3
+  firebase_analytics: ^12.4.2
+  firebase_crashlytics: ^5.2.3
 
 dev_dependencies:
   flutter_test:
