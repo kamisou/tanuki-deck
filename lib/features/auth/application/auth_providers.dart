@@ -3,19 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/firebase/firebase_providers.dart';
 import '../data/auth_data_source.dart';
 
-/// OAuth **web** client id used by Google Sign-In on Android. Supply it at build
-/// time with `--dart-define=GOOGLE_SERVER_CLIENT_ID=...` (the "Web client (auto
-/// created by Google Service)" id from the Firebase console). Empty means "not
-/// configured". See [AuthDataSource].
-const String kGoogleServerClientId =
-    String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
-
 final authDataSourceProvider = Provider<AuthDataSource>((ref) {
-  return FirebaseAuthDataSource(
-    ref.watch(firebaseAuthProvider),
-    googleServerClientId:
-        kGoogleServerClientId.isEmpty ? null : kGoogleServerClientId,
-  );
+  return FirebaseAuthDataSource(ref.watch(firebaseAuthProvider));
 });
 
 /// Drives the sign-in / sign-out flow, surfacing loading and error state to the

@@ -14,8 +14,20 @@
       },
       "oauth_client": [
         {
-          "client_id": "746595624595-9f8g282k2oa1ko6fkonkaa4hkkvdneno.apps.googleusercontent.com",
-          "client_type": 3
+          "client_id": "746595624595-e6g74kbs65alvl5flf2rh7gbv7slpd19.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "br.com.kamis.japanese_srs",
+            "certificate_hash": "d94b54e3f889e3c13c0429d41942a63745405fb8"
+          }
+        },
+        {
+          "client_id": "746595624595-pibggmel1bsdr9fsvr8cnd64g0dctiba.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "br.com.kamis.japanese_srs",
+            "certificate_hash": "ad5ca3c52116e745b7b8639d008aa1a83efc0eb0"
+          }
         }
       ],
       "api_key": [
@@ -25,12 +37,7 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "746595624595-9f8g282k2oa1ko6fkonkaa4hkkvdneno.apps.googleusercontent.com",
-              "client_type": 3
-            }
-          ]
+          "other_platform_oauth_client": []
         }
       }
     }
