@@ -39,15 +39,29 @@ lib/
 
 Everything external is behind an interface with an in-memory/no-op stub today.
 Swap each by overriding its Riverpod provider in `ProviderScope` (see
-`lib/main.dart`). The planned backend is **Firebase** (commented deps in
-`pubspec.yaml`).
+`lib/main.dart`). The backend is **Firebase**; meaning grading now calls Gemini
+via Firebase AI Logic (`FirebaseAiMeaningGrader`) for real.
+
+### Firebase Emulators (development)
+
+Start the suite and run the app against it — Auth and Firestore are routed to the
+local emulators (ports in `firebase.json`):
+
+```bash
+firebase emulators:start
+flutter run --dart-define=USE_FIREBASE_EMULATORS=true
+```
+
+On a physical device, point at your machine with
+`--dart-define=FIREBASE_EMULATOR_HOST=<lan-ip>`. Firebase AI Logic has no
+emulator, so meaning grading still hits the live Gemini backend.
 
 | Concern | Interface | Stub | Intended backend |
 | --- | --- | --- | --- |
 | Kanji/vocab catalogue | `SubjectDataSource` | `StubSubjectDataSource` (seed data) | Firestore / bundled dataset |
 | Progress sync | `ProgressSyncDataSource` | `NoopProgressSyncDataSource` | Firestore (per-user) |
 | Progress storage | `ProgressLocalDataSource` | `InMemoryProgressLocalDataSource` | sqflite / Hive |
-| **Meaning grading (LLM)** | `MeaningGrader` | `StubMeaningGrader` (heuristics) | Firebase Ai Logic / Gemini |
+| **Meaning grading (LLM)** | `MeaningGrader` | _(none — live)_ `FirebaseAiMeaningGrader` | Firebase AI Logic / Gemini |
 | Subscription | `SubscriptionDataSource` | `StubSubscriptionDataSource` | Store SDK + Firebase entitlement |
 
 The reading grader (`ReadingGrader`) is deterministic and needs no backend.

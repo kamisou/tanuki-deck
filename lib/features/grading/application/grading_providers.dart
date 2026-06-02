@@ -1,13 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../data/stub_meaning_grader.dart';
+import '../data/firebase_ai_meaning_grader.dart';
 import '../domain/meaning_grader.dart';
 import '../domain/reading_grader.dart';
 
-/// The meaning grader. STUB today; override with the Firebase/LLM-backed
-/// implementation to enable true semantic grading.
+/// The semantic meaning grader, backed by Gemini via Firebase AI Logic. Tests
+/// override this with a fake to avoid live model calls.
 final meaningGraderProvider = Provider<MeaningGrader>((ref) {
-  return const StubMeaningGrader();
+  return FirebaseAiMeaningGrader();
 });
 
 /// Deterministic reading grader (no backend needed).

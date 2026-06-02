@@ -28,9 +28,8 @@ class MeaningGrade extends Equatable {
 /// This is the app's defining feature: meanings are judged **semantically** so
 /// synonyms and paraphrases pass, rather than matched against a fixed list.
 ///
-/// STUB SEAM: [StubMeaningGrader] approximates this with string heuristics. The
-/// real implementation will call an LLM via Firebase (Firebase AI Logic / Gemini), most
-/// likely behind a Cloud Function, and implement this same interface.
+/// The production implementation is [FirebaseAiMeaningGrader], which asks a
+/// Gemini model (via Firebase AI Logic) to judge the answer.
 abstract interface class MeaningGrader {
   Future<MeaningGrade> grade({
     required Subject subject,

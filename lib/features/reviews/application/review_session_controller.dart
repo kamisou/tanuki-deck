@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../grading/application/grading_providers.dart';
+import '../../grading/domain/meaning_grader.dart';
 import '../../progress/application/progress_controller.dart';
 import '../../subjects/domain/subject.dart';
 import '../domain/review_session.dart';
@@ -37,9 +38,25 @@ class ReviewSessionController extends AutoDisposeNotifier<ReviewSessionState> {
   }
 
   Future<void> _gradeMeaning(Subject subject, String answer) async {
-    final grade = await ref
-        .read(meaningGraderProvider)
-        .grade(subject: subject, answer: answer);
+    final MeaningGrade grade;
+    try {
+      grade = await ref
+          .read(meaningGraderProvider)
+          .grade(subject: subject, answer: answer);
+    } catch (_) {
+      // Grader unreachable or returned garbage (e.g. offline). Let the learner
+      // retry the same prompt without counting it against their SRS progress.
+      state = state.copyWith(
+        grading: false,
+        feedback: ReviewFeedback(
+          correct: false,
+          task: ReviewTaskType.meaning,
+          subject: subject,
+          message: "Couldn't reach the grader — tap to try again.",
+        ),
+      );
+      return;
+    }
 
     if (!grade.accepted) {
       state = state.copyWith(
