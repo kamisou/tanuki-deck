@@ -9,7 +9,12 @@ import 'package:japanese_learning_app/core/firebase/firebase_providers.dart';
 import 'package:japanese_learning_app/features/progress/application/progress_providers.dart';
 import 'package:japanese_learning_app/features/progress/data/progress_sync_data_source.dart';
 import 'package:japanese_learning_app/features/subjects/application/subject_providers.dart';
-import 'package:japanese_learning_app/features/subjects/data/stub_subject_data_source.dart';
+import 'package:japanese_learning_app/features/subjects/data/subject_data_source.dart';
+import 'package:japanese_learning_app/features/subjects/domain/subject.dart';
+import 'package:mockito/annotations.dart';
+import 'package:mockito/mockito.dart';
+
+import 'widget_test.mocks.dart';
 
 /// Minimal [User] stand-in: the app only reads [User.uid] off auth state, and
 /// the router only checks for a non-null user.
@@ -48,6 +53,30 @@ class _FakeAnalytics implements FirebaseAnalytics {
   dynamic noSuchMethod(Invocation invocation) => null;
 }
 
+/// Mocked catalogue so the app boots without touching Firestore. A tiny but
+/// valid two-subject catalogue is enough for the dashboard to render.
+@GenerateNiceMocks([MockSpec<SubjectDataSource>()])
+const _fakeCatalogue = <Subject>[
+  Subject(
+    id: 1,
+    type: SubjectType.kanji,
+    level: 1,
+    characters: '一',
+    meanings: ['one'],
+    lessonPosition: 1,
+  ),
+  Subject(
+    id: 101,
+    type: SubjectType.vocabulary,
+    level: 1,
+    characters: '一つ',
+    meanings: ['one thing'],
+    readings: ['ひとつ'],
+    componentSubjectIds: [1],
+    lessonPosition: 2,
+  ),
+];
+
 /// No-op crash reporter for the same reason as [_FakeAnalytics].
 class _FakeCrashlytics implements FirebaseCrashlytics {
   @override
@@ -74,6 +103,10 @@ void main() {
   });
 
   testWidgets('app boots to the dashboard when signed in', (tester) async {
+    final catalogue = MockSubjectDataSource();
+    when(catalogue.fetchAll()).thenAnswer((_) async => _fakeCatalogue);
+    when(catalogue.maxLevel()).thenAnswer((_) async => 1);
+
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -84,9 +117,9 @@ void main() {
           // observer and tags crash reports with the user id at construction.
           firebaseAnalyticsProvider.overrideWithValue(_FakeAnalytics()),
           firebaseCrashlyticsProvider.overrideWithValue(_FakeCrashlytics()),
-          // Keep the test offline: in-memory seed instead of Firestore, and no
-          // remote progress sync.
-          subjectDataSourceProvider.overrideWithValue(StubSubjectDataSource()),
+          // Keep the test offline: mocked catalogue instead of Firestore, and
+          // no remote progress sync.
+          subjectDataSourceProvider.overrideWithValue(catalogue),
           progressSyncDataSourceProvider
               .overrideWithValue(NoopProgressSyncDataSource()),
         ],

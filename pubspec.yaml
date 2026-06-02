@@ -83,6 +83,8 @@ dev_dependencies:
   #   dart run flutter_native_splash:create
   flutter_launcher_icons: ^0.14.4
   flutter_native_splash: ^2.4.8
+  mockito: ^5.7.0
+  build_runner: ^2.15.0
 
 # Launcher icon generation (assets/images/icon.png is the Tanuki Deck logo).
 flutter_launcher_icons:

@@ -58,7 +58,7 @@ emulator, so meaning grading still hits the live Gemini backend.
 
 | Concern | Interface | Stub | Intended backend |
 | --- | --- | --- | --- |
-| Kanji/vocab catalogue | `SubjectDataSource` | `StubSubjectDataSource` (seed data) | Firestore / bundled dataset |
+| Kanji/vocab catalogue | `SubjectDataSource` | _(none — live)_ `FirestoreSubjectDataSource` | Firestore |
 | Progress sync | `ProgressSyncDataSource` | `NoopProgressSyncDataSource` | Firestore (per-user) |
 | Progress storage | `ProgressLocalDataSource` | `InMemoryProgressLocalDataSource` | sqflite / Hive |
 | **Meaning grading (LLM)** | `MeaningGrader` | _(none — live)_ `FirebaseAiMeaningGrader` | Firebase AI Logic / Gemini |

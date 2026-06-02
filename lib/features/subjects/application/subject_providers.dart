@@ -7,7 +7,7 @@ import '../domain/subject.dart';
 import '../domain/subject_repository.dart';
 
 /// The catalogue data source. Backed by Cloud Firestore; override in
-/// `ProviderScope` with [StubSubjectDataSource] to run fully offline or in tests.
+/// `ProviderScope` with a mock for tests.
 final subjectDataSourceProvider = Provider<SubjectDataSource>((ref) {
   return FirestoreSubjectDataSource(ref.watch(firestoreProvider));
 });
