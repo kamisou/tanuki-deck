@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../srs/srs_stage.dart';
-
 /// Central app theming.
 ///
 /// The design language is intentionally dark, layered and card-based — closer
@@ -30,7 +28,6 @@ class AppTheme {
   static const Color _onSurface = Color(0xFFF3F3F6);
   static const Color _onSurfaceVariant = Color(0xFF9A9AA6);
 
-  static ThemeData light() => dark();
   static ThemeData dark() {
     const scheme = ColorScheme.dark(
       primary: brand,
@@ -205,18 +202,6 @@ LinearGradient levelGradient(int level) {
   );
 }
 
-/// Colours associated with each SRS category, used for stage chips. Tuned to
-/// read clearly on the dark surfaces.
-class SrsColors {
-  const SrsColors._();
-
-  static const Color apprentice = Color(0xFFFF5DA2);
-  static const Color guru = Color(0xFFA06BE8);
-  static const Color master = Color(0xFF4D8DFF);
-  static const Color enlightened = Color(0xFF34C5E0);
-  static const Color burned = Color(0xFF8A8A93);
-}
-
 /// Refined success/error accents for review feedback.
 class FeedbackColors {
   const FeedbackColors._();
@@ -224,11 +209,3 @@ class FeedbackColors {
   static const Color correct = Color(0xFF34D399);
   static const Color incorrect = Color(0xFFFF6B61);
 }
-
-Color srsCategoryColor(SrsCategory category) => switch (category) {
-      SrsCategory.apprentice => SrsColors.apprentice,
-      SrsCategory.guru => SrsColors.guru,
-      SrsCategory.master => SrsColors.master,
-      SrsCategory.enlightened => SrsColors.enlightened,
-      SrsCategory.burned => SrsColors.burned,
-    };

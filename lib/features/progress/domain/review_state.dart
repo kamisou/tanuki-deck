@@ -2,6 +2,10 @@ import 'package:equatable/equatable.dart';
 
 import '../../../core/srs/srs_stage.dart';
 
+/// Sentinel marking a [ReviewState.copyWith] argument as "not provided", so an
+/// explicit `null` can clear a nullable field instead of being ignored.
+const Object _unset = Object();
+
 /// The learner's spaced-repetition state for a single subject.
 ///
 /// A subject has a [ReviewState] once its lesson is complete ("learned"). The
@@ -44,11 +48,14 @@ class ReviewState extends Equatable {
   bool isDue(DateTime now) =>
       !isBurned && availableAt != null && !availableAt!.isAfter(now);
 
+  /// Nullable fields ([availableAt], [passedAt], [burnedAt]) accept an explicit
+  /// `null` to clear them — a sentinel distinguishes "not provided" from
+  /// "set to null", so e.g. burning an item can clear [availableAt].
   ReviewState copyWith({
     SrsStage? stage,
-    DateTime? availableAt,
-    DateTime? passedAt,
-    DateTime? burnedAt,
+    Object? availableAt = _unset,
+    Object? passedAt = _unset,
+    Object? burnedAt = _unset,
     int? meaningCorrect,
     int? meaningIncorrect,
     int? readingCorrect,
@@ -58,9 +65,12 @@ class ReviewState extends Equatable {
       subjectId: subjectId,
       stage: stage ?? this.stage,
       startedAt: startedAt,
-      availableAt: availableAt ?? this.availableAt,
-      passedAt: passedAt ?? this.passedAt,
-      burnedAt: burnedAt ?? this.burnedAt,
+      availableAt:
+          identical(availableAt, _unset) ? this.availableAt : availableAt as DateTime?,
+      passedAt:
+          identical(passedAt, _unset) ? this.passedAt : passedAt as DateTime?,
+      burnedAt:
+          identical(burnedAt, _unset) ? this.burnedAt : burnedAt as DateTime?,
       meaningCorrect: meaningCorrect ?? this.meaningCorrect,
       meaningIncorrect: meaningIncorrect ?? this.meaningIncorrect,
       readingCorrect: readingCorrect ?? this.readingCorrect,

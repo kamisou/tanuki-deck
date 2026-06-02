@@ -16,10 +16,6 @@ class StubSubjectDataSource implements SubjectDataSource {
   Future<List<Subject>> fetchAll() async => List.unmodifiable(_catalogue);
 
   @override
-  Future<List<Subject>> fetchByLevel(int level) async =>
-      _catalogue.where((s) => s.level == level).toList();
-
-  @override
   Future<int> maxLevel() async =>
       _catalogue.map((s) => s.level).reduce((a, b) => a > b ? a : b);
 

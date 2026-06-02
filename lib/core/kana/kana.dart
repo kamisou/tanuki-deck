@@ -11,12 +11,10 @@ library;
 String katakanaToHiragana(String input) {
   final buffer = StringBuffer();
   for (final rune in input.runes) {
-    // Katakana block 0x30A1..0x30F6 maps onto hiragana by -0x60.
+    // Katakana block 0x30A1..0x30F6 maps onto hiragana by -0x60. Everything
+    // else (including the prolonged sound mark 0x30FC) passes through unchanged.
     if (rune >= 0x30A1 && rune <= 0x30F6) {
       buffer.writeCharCode(rune - 0x60);
-    } else if (rune == 0x30FC) {
-      // Prolonged sound mark — keep as-is, readings rarely use it in hiragana.
-      buffer.writeCharCode(rune);
     } else {
       buffer.writeCharCode(rune);
     }
@@ -25,8 +23,10 @@ String katakanaToHiragana(String input) {
 }
 
 /// Whether [input] looks like rōmaji (ASCII latin letters) rather than kana.
+/// The apostrophe is allowed so syllabic-n disambiguation like `shin'ya`
+/// routes through the rōmaji converter.
 bool _isRomaji(String input) =>
-    input.isNotEmpty && RegExp(r'^[a-zA-Z\s-]+$').hasMatch(input);
+    input.isNotEmpty && RegExp(r"^[a-zA-Z\s'-]+$").hasMatch(input);
 
 /// Normalise a learner's reading answer to canonical hiragana for comparison.
 String normalizeReading(String raw) {

@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/srs/srs_engine.dart';
 import '../../../core/srs/srs_providers.dart';
-import '../../../core/srs/srs_stage.dart';
 import '../domain/progress_repository.dart';
 import '../domain/review_state.dart';
 import 'progress_providers.dart';
@@ -46,7 +45,7 @@ class ProgressController extends AsyncNotifier<Map<int, ReviewState>> {
   /// Applies a graded review. [meaningIncorrect] is the number of wrong meaning
   /// attempts; [readingIncorrect] is the same for the reading, or null when the
   /// subject isn't quizzed on a reading (kanji).
-  Future<SrsStageChange> applyReview({
+  Future<SrsTransition> applyReview({
     required int subjectId,
     required int meaningIncorrect,
     int? readingIncorrect,
@@ -86,21 +85,8 @@ class ProgressController extends AsyncNotifier<Map<int, ReviewState>> {
     state = AsyncData(next);
     await _repo.persist(updated, next.values.toList());
 
-    return SrsStageChange(
-      previousStage: transition.previousStage,
-      newStage: transition.newStage,
-    );
+    return transition;
   }
-}
-
-/// Lightweight record of how a review moved an item between SRS stages — used
-/// to show "Increased to Guru I" style feedback.
-class SrsStageChange {
-  const SrsStageChange({required this.previousStage, required this.newStage});
-  final SrsStage previousStage;
-  final SrsStage newStage;
-  bool get advanced => newStage.position > previousStage.position;
-  bool get demoted => newStage.position < previousStage.position;
 }
 
 final progressControllerProvider =

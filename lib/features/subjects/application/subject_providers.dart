@@ -20,8 +20,3 @@ final subjectRepositoryProvider = Provider<SubjectRepository>((ref) {
 final allSubjectsProvider = FutureProvider<List<Subject>>((ref) async {
   return ref.watch(subjectRepositoryProvider).getAll();
 });
-
-/// The highest level present in the catalogue.
-final maxLevelProvider = FutureProvider<int>((ref) async {
-  return ref.watch(subjectRepositoryProvider).maxLevel();
-});

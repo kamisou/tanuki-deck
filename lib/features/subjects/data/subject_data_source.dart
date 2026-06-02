@@ -9,9 +9,6 @@ abstract interface class SubjectDataSource {
   /// All subjects, in no particular order.
   Future<List<Subject>> fetchAll();
 
-  /// Subjects belonging to a specific level.
-  Future<List<Subject>> fetchByLevel(int level);
-
   /// The highest level present in the catalogue.
   Future<int> maxLevel();
 }

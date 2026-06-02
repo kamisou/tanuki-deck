@@ -1,4 +1,4 @@
-import '../../progress/application/progress_controller.dart';
+import '../../../core/srs/srs_engine.dart';
 import '../../subjects/domain/subject.dart';
 
 enum ReviewTaskType { meaning, reading }
@@ -23,7 +23,7 @@ class ReviewFeedback {
   final bool itemCompleted;
 
   /// The SRS movement, present only when [itemCompleted].
-  final SrsStageChange? stageChange;
+  final SrsTransition? stageChange;
 }
 
 /// Immutable state of an in-progress review session. The session is seeded from

@@ -14,10 +14,15 @@ class ProgressRepository {
   /// Loads progress, preferring the server copy when available and caching it
   /// locally. Falls back to local-only when offline/unauthenticated.
   Future<List<ReviewState>> load() async {
-    final remote = await _sync.pull();
-    if (remote != null) {
-      await _local.saveAll(remote);
-      return remote;
+    try {
+      final remote = await _sync.pull();
+      if (remote != null) {
+        await _local.saveAll(remote);
+        return remote;
+      }
+    } catch (_) {
+      // Network failure or permission error — fall through to the local copy
+      // rather than surfacing an error and rendering progress as empty.
     }
     return _local.loadAll();
   }

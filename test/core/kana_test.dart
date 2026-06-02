@@ -24,6 +24,10 @@ void main() {
       expect(romajiToHiragana('shinbun'), 'しんぶん');
     });
 
+    test("apostrophe disambiguates syllabic n", () {
+      expect(romajiToHiragana("shin'ya"), 'しんや');
+    });
+
     test('alternate romanisations', () {
       expect(romajiToHiragana('si'), 'し');
       expect(romajiToHiragana('shi'), 'し');
@@ -41,6 +45,10 @@ void main() {
     test('converts romaji input', () {
       expect(normalizeReading('Nihon'), 'にほん');
       expect(normalizeReading('  kawa '), 'かわ');
+    });
+
+    test('routes apostrophe-disambiguated romaji through the converter', () {
+      expect(normalizeReading("shin'ya"), 'しんや');
     });
   });
 }

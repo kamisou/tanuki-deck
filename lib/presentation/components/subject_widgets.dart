@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/srs/srs_stage.dart';
 import '../../core/theme/app_theme.dart';
 import '../../features/subjects/domain/subject.dart';
 
@@ -150,81 +149,3 @@ class SubjectTypeBadge extends StatelessWidget {
   }
 }
 
-class SrsStageChip extends StatelessWidget {
-  const SrsStageChip({super.key, required this.stage});
-
-  final SrsStage stage;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = srsCategoryColor(stage.category);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.45)),
-      ),
-      child: Text(
-        stage.label,
-        style: TextStyle(
-          color: color,
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-  }
-}
-
-/// A subject rendered as a compact card tile (for lists/grids), accented with
-/// its level's colour.
-class SubjectTile extends StatelessWidget {
-  const SubjectTile({super.key, required this.subject, this.onTap});
-
-  final Subject subject;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final color = levelColor(subject.level);
-    return Material(
-      color: scheme.surfaceContainerHigh,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border(left: BorderSide(color: color, width: 3)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                subject.characters,
-                style: TextStyle(
-                  color: scheme.onSurface,
-                  fontSize: 24,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                subject.primaryMeaning,
-                style: TextStyle(
-                  color: scheme.onSurfaceVariant,
-                  fontSize: 12,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}

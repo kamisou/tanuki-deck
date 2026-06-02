@@ -81,14 +81,13 @@ class StubMeaningGrader implements MeaningGrader {
     'large': {'big'},
     'huge': {'big'},
     'tiny': {'small', 'little'},
-    'origin': {'book', 'origin'},
+    'origin': {'book'},
     'source': {'origin'},
     'cash': {'money'},
     'currency': {'money'},
     'flame': {'fire'},
     'mount': {'mountain'},
     'stream': {'river'},
-    'adult': {'adult'},
     'grown up': {'adult'},
   };
 

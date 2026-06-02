@@ -26,12 +26,6 @@ class FirestoreSubjectDataSource implements SubjectDataSource {
   }
 
   @override
-  Future<List<Subject>> fetchByLevel(int level) async {
-    final snapshot = await _subjects.where('level', isEqualTo: level).get();
-    return snapshot.docs.map((d) => _fromDoc(d.data())).toList();
-  }
-
-  @override
   Future<int> maxLevel() async {
     final snapshot =
         await _subjects.orderBy('level', descending: true).limit(1).get();

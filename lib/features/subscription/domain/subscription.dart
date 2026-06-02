@@ -18,12 +18,16 @@ class SubscriptionStatus extends Equatable {
   /// Null for lifetime or free.
   final DateTime? expiresAt;
 
-  bool get isActive => plan != SubscriptionPlan.none;
+  /// Whether the plan is active as of [now]. A subscription with an [expiresAt]
+  /// in the past is treated as lapsed; lifetime/free plans have no expiry.
+  bool isActiveAt(DateTime now) =>
+      plan != SubscriptionPlan.none &&
+      (expiresAt == null || expiresAt!.isAfter(now));
+
+  bool get isActive => isActiveAt(DateTime.now());
 
   /// Highest level the learner may access lessons/reviews for.
   int get maxAccessibleLevel => isActive ? 1 << 30 : kFreeMaxLevel;
-
-  bool allowsLevel(int level) => level <= maxAccessibleLevel;
 
   @override
   List<Object?> get props => [plan, expiresAt];
