@@ -189,8 +189,10 @@ Color levelColor(int level) {
 }
 
 /// A subtle vertical gradient derived from a level's colour, for banners/heroes.
-LinearGradient levelGradient(int level) {
-  final c = levelColor(level);
+LinearGradient levelGradient(int level) => colorGradient(levelColor(level));
+
+/// A subtle diagonal gradient derived from any [c], for flashy filled surfaces.
+LinearGradient colorGradient(Color c) {
   return LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,

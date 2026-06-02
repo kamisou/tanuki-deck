@@ -3,6 +3,7 @@ import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:japanese_learning_app/firebase_options.dart';
 
 import 'app.dart';
@@ -33,6 +34,9 @@ Future<void> main() async {
     crashlytics.recordError(error, stack, fatal: true);
     return true;
   };
+
+  // Preload Google Fonts so the app doesn't flash a default font in the first screen.
+  await GoogleFonts.pendingFonts([GoogleFonts.interTextTheme()]);
 
   // The app gates behind Google sign-in via the router; the catalogue
   // and per-user progress sync read from Firestore. Meaning answers are graded

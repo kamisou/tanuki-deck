@@ -103,6 +103,7 @@ class _DashboardBody extends ConsumerWidget {
                 subtitle: 'new items',
                 icon: Icons.auto_stories_rounded,
                 color: levelColor(level),
+                prominent: true,
                 onTap: lessons.isEmpty ? null : () => context.push('/lessons'),
               ),
             ),
@@ -114,6 +115,7 @@ class _DashboardBody extends ConsumerWidget {
                 subtitle: 'due now',
                 icon: Icons.bolt_rounded,
                 color: AppTheme.brand,
+                prominent: false,
                 onTap: reviews.isEmpty ? null : () => context.push('/reviews'),
               ),
             ),
@@ -161,74 +163,64 @@ class _DashboardBody extends ConsumerWidget {
   }
 }
 
-/// Hero card for the learner's current level, painted in that level's colour.
+/// Flat status card for the learner's current level. Kept intentionally quiet
+/// so the actionable Lessons/Reviews cards read as the primary tap targets.
 class _LevelHero extends StatelessWidget {
   const _LevelHero({required this.level});
   final int level;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final color = levelColor(level);
-    return Container(
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        gradient: levelGradient(level),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: color.withValues(alpha: 0.35),
-            blurRadius: 28,
-            offset: const Offset(0, 12),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'CURRENT LEVEL',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.85),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.4,
-                  ),
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 20),
+        child: Row(
+          children: [
+            Container(
+              height: 44,
+              width: 44,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.16),
+                shape: BoxShape.circle,
+              ),
+              child: Text(
+                '$level',
+                style: TextStyle(
+                  color: color,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  'Level $level',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 34,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            height: 56,
-            width: 56,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.2),
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white.withValues(alpha: 0.4)),
-            ),
-            child: Text(
-              '$level',
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
               ),
             ),
-          ),
-        ],
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'CURRENT LEVEL',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Level $level',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      color: color,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -241,6 +233,7 @@ class _ActionCard extends StatelessWidget {
     required this.subtitle,
     required this.icon,
     required this.color,
+    required this.prominent,
     required this.onTap,
   });
 
@@ -249,50 +242,105 @@ class _ActionCard extends StatelessWidget {
   final String subtitle;
   final IconData icon;
   final Color color;
+
+  /// Whether this card is the lead action. Prominent cards carry a stronger
+  /// colour glow so the secondary card reads lower in the visual hierarchy.
+  final bool prominent;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final enabled = onTap != null;
+
+    // Prominent cards are vivid gradient tiles that pop off the page; the
+    // secondary card is a flat, quietly tinted surface so it clearly sits a
+    // tier lower in the visual hierarchy.
+    final onCard =
+        prominent ? Colors.white : theme.colorScheme.onSurface;
+    final iconChipColor = prominent
+        ? Colors.white.withValues(alpha: 0.22)
+        : color.withValues(alpha: 0.16);
+
     return Opacity(
       opacity: enabled ? 1 : 0.5,
-      child: Card(
-        child: InkWell(
-          onTap: onTap,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: prominent ? colorGradient(color) : null,
+          color: prominent ? null : theme.colorScheme.surfaceContainer,
           borderRadius: BorderRadius.circular(22),
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  height: 40,
-                  width: 40,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(12),
+          border: prominent
+              ? null
+              : Border.all(color: theme.colorScheme.outlineVariant),
+          boxShadow: enabled && prominent
+              ? [
+                  BoxShadow(
+                    color: color.withValues(alpha: 0.45),
+                    blurRadius: 30,
+                    offset: const Offset(0, 14),
                   ),
-                  child: Icon(icon, color: color, size: 22),
-                ),
-                const SizedBox(height: 18),
-                Text(
-                  '$count',
-                  style: theme.textTheme.displaySmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: color,
-                    letterSpacing: -1,
+                ]
+              : null,
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(22),
+            splashColor: (prominent ? Colors.white : color)
+                .withValues(alpha: 0.12),
+            highlightColor: (prominent ? Colors.white : color)
+                .withValues(alpha: 0.06),
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Container(
+                        height: 40,
+                        width: 40,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: iconChipColor,
+                          borderRadius: BorderRadius.circular(12),
+                          border: prominent
+                              ? Border.all(
+                                  color: Colors.white.withValues(alpha: 0.35))
+                              : null,
+                        ),
+                        child: Icon(icon,
+                            color: prominent ? Colors.white : color, size: 22),
+                      ),
+                      Icon(Icons.arrow_forward_rounded,
+                          color: prominent
+                              ? Colors.white.withValues(alpha: 0.85)
+                              : theme.colorScheme.onSurfaceVariant,
+                          size: 20),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 2),
-                Text(title,
-                    style: theme.textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w600)),
-                Text(subtitle,
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-              ],
+                  const SizedBox(height: 18),
+                  Text(
+                    '$count',
+                    style: theme.textTheme.displaySmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: prominent ? Colors.white : color,
+                      letterSpacing: -1,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(title,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700, color: onCard)),
+                  Text(subtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                          color: prominent
+                              ? Colors.white.withValues(alpha: 0.85)
+                              : theme.colorScheme.onSurfaceVariant)),
+                ],
+              ),
             ),
           ),
         ),
