@@ -26,7 +26,10 @@ class DefaultFirebaseOptions {
       case TargetPlatform.android:
         return android;
       case TargetPlatform.iOS:
-        return ios;
+        throw UnsupportedError(
+          'DefaultFirebaseOptions have not been configured for ios - '
+          'you can reconfigure this by running the FlutterFire CLI again.',
+        );
       case TargetPlatform.macOS:
         throw UnsupportedError(
           'DefaultFirebaseOptions have not been configured for macos - '
@@ -51,20 +54,10 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyAqdz9d212NXR6ojHRvgphiQcJ6RwAEl6A',
-    appId: '1:746595624595:android:fcd918994317148c704f66',
+    appId: '1:746595624595:android:5137d1dc28b55ee1704f66',
     messagingSenderId: '746595624595',
     projectId: 'kamisou-japanese-srs-app',
     storageBucket: 'kamisou-japanese-srs-app.firebasestorage.app',
-  );
-
-  static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyBMul6bWspj8xiy423o8CGhOIUh8PJTXfA',
-    appId: '1:746595624595:ios:bc5525143bf1ab60704f66',
-    messagingSenderId: '746595624595',
-    projectId: 'kamisou-japanese-srs-app',
-    storageBucket: 'kamisou-japanese-srs-app.firebasestorage.app',
-    iosClientId: '746595624595-vuqadrm6pda9f3etteh51n9cdhcvq2a5.apps.googleusercontent.com',
-    iosBundleId: 'com.nihongo.japaneseLearningApp',
   );
 
 }

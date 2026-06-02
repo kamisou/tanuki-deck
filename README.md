@@ -1,6 +1,6 @@
 # 日本語 — Japanese Learning App
 
-A Flutter (Android/iOS) app for learning Japanese **kanji** and **vocabulary**
+A Flutter Android app for learning Japanese **kanji** and **vocabulary**
 in a WaniKani-style spaced-repetition flow. The defining difference: **meanings
 are graded semantically by an LLM** (so synonyms and paraphrases are accepted),
 while **readings (furigana)** are graded deterministically. Kanji are quizzed on

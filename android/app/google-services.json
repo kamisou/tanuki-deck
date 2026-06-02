@@ -7,9 +7,9 @@
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:746595624595:android:fcd918994317148c704f66",
+        "mobilesdk_app_id": "1:746595624595:android:5137d1dc28b55ee1704f66",
         "android_client_info": {
-          "package_name": "com.nihongo.japanese_learning_app"
+          "package_name": "br.com.kamis.japanese_srs"
         }
       },
       "oauth_client": [
@@ -29,13 +29,6 @@
             {
               "client_id": "746595624595-9f8g282k2oa1ko6fkonkaa4hkkvdneno.apps.googleusercontent.com",
               "client_type": 3
-            },
-            {
-              "client_id": "746595624595-vuqadrm6pda9f3etteh51n9cdhcvq2a5.apps.googleusercontent.com",
-              "client_type": 2,
-              "ios_info": {
-                "bundle_id": "com.nihongo.japaneseLearningApp"
-              }
             }
           ]
         }
