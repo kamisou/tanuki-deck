@@ -41,7 +41,7 @@ Everything external is behind an interface with an in-memory/no-op stub today.
 Swap each by overriding its Riverpod provider in `ProviderScope` (see
 `lib/main.dart`). The backend is **Firebase**; meaning grading now calls Gemini
 via Firebase AI Logic (`FirebaseAiMeaningGrader`) for real.
-
+W
 ### Firebase Emulators (development)
 
 Start the suite and run the app against it — Auth and Firestore are routed to the

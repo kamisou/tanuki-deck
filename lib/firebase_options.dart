@@ -63,6 +63,7 @@ class DefaultFirebaseOptions {
     messagingSenderId: '746595624595',
     projectId: 'kamisou-japanese-srs-app',
     storageBucket: 'kamisou-japanese-srs-app.firebasestorage.app',
+    iosClientId: '746595624595-vuqadrm6pda9f3etteh51n9cdhcvq2a5.apps.googleusercontent.com',
     iosBundleId: 'com.nihongo.japaneseLearningApp',
   );
 
