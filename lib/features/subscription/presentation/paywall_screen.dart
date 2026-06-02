@@ -88,14 +88,27 @@ class PaywallScreen extends ConsumerWidget {
     SubscriptionController controller,
     SubscriptionPlan plan,
   ) async {
-    await controller.purchase(plan);
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Subscription active — all levels unlocked!')),
-      );
-      context.pop();
+    final SubscriptionStatus status;
+    try {
+      status = await controller.purchase(plan);
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Purchase failed: $error')),
+        );
+      }
+      return;
     }
+    if (!context.mounted) return;
+
+    // Cancelled / nothing purchased: leave the paywall open silently.
+    if (!status.isActive) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+          content: Text('Subscription active — all levels unlocked!')),
+    );
+    context.pop();
   }
 }
 

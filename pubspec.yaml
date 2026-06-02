@@ -60,6 +60,12 @@ dependencies:
   crypto: ^3.0.7
   # firebase_ai: ^3.12.0
 
+  # --- Monetization ---
+  # Store billing (App Store / Google Play) backing the real
+  # SubscriptionDataSource. The client drives the purchase/restore flow;
+  # entitlement is validated server-side later. See StoreSubscriptionDataSource.
+  in_app_purchase: ^3.2.3
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
