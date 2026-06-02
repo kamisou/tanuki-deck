@@ -78,7 +78,7 @@ class ReviewState extends Equatable {
     );
   }
 
-  // --- Serialization (used by the local + sync data sources) ---
+  // --- Serialization (used by the sync data source) ---
 
   Map<String, dynamic> toJson() => {
         'subjectId': subjectId,

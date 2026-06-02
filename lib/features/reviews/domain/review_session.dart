@@ -36,7 +36,6 @@ class ReviewSessionState {
     required this.currentTask,
     required this.meaningIncorrect,
     required this.readingIncorrect,
-    required this.meaningPassed,
     required this.completedItems,
     required this.correctItems,
     required this.grading,
@@ -50,7 +49,6 @@ class ReviewSessionState {
       currentTask: ReviewTaskType.meaning,
       meaningIncorrect: 0,
       readingIncorrect: 0,
-      meaningPassed: false,
       completedItems: 0,
       correctItems: 0,
       grading: false,
@@ -64,7 +62,6 @@ class ReviewSessionState {
   // Scratch counters for the current subject.
   final int meaningIncorrect;
   final int readingIncorrect;
-  final bool meaningPassed;
 
   // Session totals.
   final int completedItems;
@@ -86,7 +83,6 @@ class ReviewSessionState {
     ReviewTaskType? currentTask,
     int? meaningIncorrect,
     int? readingIncorrect,
-    bool? meaningPassed,
     int? completedItems,
     int? correctItems,
     bool? grading,
@@ -99,7 +95,6 @@ class ReviewSessionState {
       currentTask: currentTask ?? this.currentTask,
       meaningIncorrect: meaningIncorrect ?? this.meaningIncorrect,
       readingIncorrect: readingIncorrect ?? this.readingIncorrect,
-      meaningPassed: meaningPassed ?? this.meaningPassed,
       completedItems: completedItems ?? this.completedItems,
       correctItems: correctItems ?? this.correctItems,
       grading: grading ?? this.grading,

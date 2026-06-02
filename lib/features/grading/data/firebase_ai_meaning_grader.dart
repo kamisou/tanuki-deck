@@ -82,9 +82,28 @@ class FirebaseAiMeaningGrader implements MeaningGrader {
         feedback: 'Type a meaning.',
       );
     }
+    // Fast path: an answer that exactly matches an accepted meaning (ignoring
+    // case and surrounding/extra whitespace) is unambiguously correct. Accept it
+    // without calling Gemini — cheaper, instant, and works offline for the
+    // common case.
+    if (matchesAcceptedMeaning(subject, trimmed)) {
+      return const MeaningGrade(accepted: true, confidence: 1);
+    }
     final json = await _generate(buildPrompt(subject, trimmed));
     return parseGrade(json, subject);
   }
+
+  /// Whether [answer] matches one of [subject]'s accepted meanings after
+  /// case-folding and collapsing whitespace. The deterministic shortcut the
+  /// fast path in [grade] uses.
+  static bool matchesAcceptedMeaning(Subject subject, String answer) {
+    final normalized = _normalizeMeaning(answer);
+    if (normalized.isEmpty) return false;
+    return subject.meanings.any((m) => _normalizeMeaning(m) == normalized);
+  }
+
+  static String _normalizeMeaning(String value) =>
+      value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
 
   /// The grading prompt. Kanji and vocabulary differ only in framing; both are
   /// judged purely on meaning.

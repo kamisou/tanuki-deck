@@ -65,20 +65,33 @@ class LessonsScreen extends ConsumerWidget {
                 child: FilledButton(
                   style: FilledButton.styleFrom(backgroundColor: accent),
                   onPressed: () async {
-                    if (session.isLast) {
-                      await controller.commit();
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                                'Lessons added! They\'ll appear in reviews soon.'),
-                          ),
-                        );
-                        context.pop();
-                      }
-                    } else {
+                    if (!session.isLast) {
                       controller.next();
+                      return;
                     }
+                    final messenger = ScaffoldMessenger.of(context);
+                    try {
+                      await controller.commit();
+                    } catch (_) {
+                      // The remote write failed; commit() leaves the batch
+                      // uncommitted so tapping Finish again retries it.
+                      messenger.showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                              "Couldn't save your lessons. Check your "
+                              'connection and tap Finish again.'),
+                        ),
+                      );
+                      return;
+                    }
+                    if (!context.mounted) return;
+                    messenger.showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                            'Lessons added! They\'ll appear in reviews soon.'),
+                      ),
+                    );
+                    context.pop();
                   },
                   child: Text(session.isLast ? 'Finish' : 'Next'),
                 ),

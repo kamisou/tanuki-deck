@@ -37,9 +37,12 @@ class ProgressController extends AsyncNotifier<Map<int, ReviewState>> {
       startedAt: now,
       availableAt: transition.availableAt,
     );
+    // Online only: write to the remote store first and reflect it locally only
+    // on success, so a failed write rethrows without leaving in-memory progress
+    // out of sync with the server.
+    await _repo.persist(created);
     next[subjectId] = created;
     state = AsyncData(next);
-    await _repo.persist(created, next.values.toList());
   }
 
   /// Applies a graded review. [meaningIncorrect] is the number of wrong meaning
@@ -81,9 +84,11 @@ class ProgressController extends AsyncNotifier<Map<int, ReviewState>> {
           existing.readingIncorrect + (readingIncorrect ?? 0),
     );
 
+    // Persist remotely first; only update in-memory state once the write
+    // succeeds (see [completeLesson]).
+    await _repo.persist(updated);
     next[subjectId] = updated;
     state = AsyncData(next);
-    await _repo.persist(updated, next.values.toList());
 
     return transition;
   }

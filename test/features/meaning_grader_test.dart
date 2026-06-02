@@ -64,6 +64,26 @@ void main() {
       expect(grade.feedback, 'That means mountain.');
     });
 
+    test('exact meaning match is accepted without calling the model', () async {
+      final fixture = graderReturning('{"accepted": false}');
+      // Case- and whitespace-insensitive against the accepted meaning.
+      final grade =
+          await fixture.grader.grade(subject: person, answer: '  PERSON ');
+      expect(grade.accepted, isTrue);
+      expect(grade.confidence, 1);
+      expect(fixture.prompts, isEmpty);
+    });
+
+    test('non-matching answer still falls through to the model', () async {
+      final fixture = graderReturning(
+        jsonEncode({'accepted': true, 'confidence': 0.9}),
+      );
+      final grade =
+          await fixture.grader.grade(subject: person, answer: 'human');
+      expect(grade.accepted, isTrue);
+      expect(fixture.prompts, hasLength(1));
+    });
+
     test('empty answer is rejected without calling the model', () async {
       final fixture = graderReturning('{"accepted": true}');
       final grade =
@@ -74,8 +94,9 @@ void main() {
 
     test('throws on garbled model output so the caller can retry', () async {
       final fixture = graderReturning('not json');
+      // 'human' isn't an exact accepted meaning, so it reaches the model.
       expect(
-        () => fixture.grader.grade(subject: person, answer: 'person'),
+        () => fixture.grader.grade(subject: person, answer: 'human'),
         throwsFormatException,
       );
     });

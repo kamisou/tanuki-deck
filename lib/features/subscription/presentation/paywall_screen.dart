@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../presentation/components/error_retry_view.dart';
 import '../application/subscription_providers.dart';
 import '../domain/subscription.dart';
 
@@ -19,7 +20,11 @@ class PaywallScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Go Premium')),
       body: status.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('$e')),
+        error: (e, _) => ErrorRetryView(
+          message: "Couldn't load subscription details. Check your connection "
+              'and try again.',
+          onRetry: () => ref.invalidate(subscriptionControllerProvider),
+        ),
         data: (sub) {
           if (sub.isActive) {
             return _ActiveState(plan: sub.plan, onClose: () => context.pop());

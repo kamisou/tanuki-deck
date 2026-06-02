@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/firebase/firebase_providers.dart';
+import '../../../core/srs/srs_engine.dart';
 import '../../grading/application/grading_providers.dart';
 import '../../grading/domain/meaning_grader.dart';
 import '../../progress/application/progress_controller.dart';
@@ -34,7 +35,7 @@ class ReviewSessionController extends AutoDisposeNotifier<ReviewSessionState> {
     if (task == ReviewTaskType.meaning) {
       await _gradeMeaning(subject, answer);
     } else {
-      _gradeReading(subject, answer);
+      await _gradeReading(subject, answer);
     }
   }
 
@@ -83,7 +84,6 @@ class ReviewSessionController extends AutoDisposeNotifier<ReviewSessionState> {
     if (subject.quizzesReading) {
       state = state.copyWith(
         grading: false,
-        meaningPassed: true,
         feedback: ReviewFeedback(
           correct: true,
           task: ReviewTaskType.meaning,
@@ -95,7 +95,7 @@ class ReviewSessionController extends AutoDisposeNotifier<ReviewSessionState> {
     }
   }
 
-  void _gradeReading(Subject subject, String answer) {
+  Future<void> _gradeReading(Subject subject, String answer) async {
     final grade = ref
         .read(readingGraderProvider)
         .grade(subject: subject, answer: answer);
@@ -113,18 +113,40 @@ class ReviewSessionController extends AutoDisposeNotifier<ReviewSessionState> {
       );
       return;
     }
-    _completeItem(subject);
+    await _completeItem(subject);
   }
 
   /// Commits the SRS outcome for a fully-passed subject and attaches the stage
   /// change to the feedback.
   Future<void> _completeItem(Subject subject) async {
-    final change = await ref.read(progressControllerProvider.notifier).applyReview(
-          subjectId: subject.id,
-          meaningIncorrect: state.meaningIncorrect,
-          readingIncorrect:
-              subject.quizzesReading ? state.readingIncorrect : null,
-        );
+    final SrsTransition change;
+    try {
+      change = await ref.read(progressControllerProvider.notifier).applyReview(
+            subjectId: subject.id,
+            meaningIncorrect: state.meaningIncorrect,
+            readingIncorrect:
+                subject.quizzesReading ? state.readingIncorrect : null,
+          );
+    } catch (error, stack) {
+      // The answer was correct, but saving progress to the backend failed.
+      // Don't advance: surface a retry-able prompt (re-asking the same task)
+      // so the outcome isn't silently lost. Mirrors the grader-unreachable path.
+      ref.read(firebaseCrashlyticsProvider).recordError(
+            error,
+            stack,
+            reason: 'Failed to save review progress for subject ${subject.id}',
+          );
+      state = state.copyWith(
+        grading: false,
+        feedback: ReviewFeedback(
+          correct: false,
+          task: state.currentTask,
+          subject: subject,
+          message: "Couldn't save your progress — tap to try again.",
+        ),
+      );
+      return;
+    }
 
     final flawless = state.meaningIncorrect == 0 && state.readingIncorrect == 0;
     ref.read(firebaseAnalyticsProvider).logEvent(
@@ -179,7 +201,6 @@ class ReviewSessionController extends AutoDisposeNotifier<ReviewSessionState> {
       currentTask: ReviewTaskType.meaning,
       meaningIncorrect: 0,
       readingIncorrect: 0,
-      meaningPassed: false,
       clearFeedback: true,
     );
   }

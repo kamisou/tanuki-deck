@@ -3,6 +3,10 @@ import 'package:equatable/equatable.dart';
 /// Levels 1 through this number are free; beyond requires a subscription.
 const int kFreeMaxLevel = 3;
 
+/// Sentinel "no ceiling" level for an active subscription — effectively
+/// unlimited, while staying a plain [int] for gating comparisons.
+const int kUnlimitedLevel = 1 << 30;
+
 enum SubscriptionPlan { none, monthly, yearly, lifetime }
 
 class SubscriptionStatus extends Equatable {
@@ -27,7 +31,7 @@ class SubscriptionStatus extends Equatable {
   bool get isActive => isActiveAt(DateTime.now());
 
   /// Highest level the learner may access lessons/reviews for.
-  int get maxAccessibleLevel => isActive ? 1 << 30 : kFreeMaxLevel;
+  int get maxAccessibleLevel => isActive ? kUnlimitedLevel : kFreeMaxLevel;
 
   @override
   List<Object?> get props => [plan, expiresAt];

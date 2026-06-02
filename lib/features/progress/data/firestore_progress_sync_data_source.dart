@@ -26,11 +26,7 @@ class FirestoreProgressSyncDataSource implements ProgressSyncDataSource {
   }
 
   @override
-  Future<void> push(List<ReviewState> states) async {
-    final batch = _firestore.batch();
-    for (final state in states) {
-      batch.set(_progress.doc('${state.subjectId}'), state.toJson());
-    }
-    await batch.commit();
+  Future<void> push(ReviewState state) async {
+    await _progress.doc('${state.subjectId}').set(state.toJson());
   }
 }

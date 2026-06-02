@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/srs/srs_stage.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../presentation/components/error_retry_view.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../lessons/application/lesson_providers.dart';
 import '../../progress/application/progress_controller.dart';
@@ -15,7 +16,12 @@ class DashboardScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // The dashboard and everything derived from it (lessons, reviews, level)
+    // need both the catalogue and the learner's progress. Gate on both: show a
+    // single loading/error state rather than letting derived providers silently
+    // fall back to empty data on a failed load.
     final catalogue = ref.watch(allSubjectsProvider);
+    final progress = ref.watch(progressControllerProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -34,12 +40,29 @@ class DashboardScreen extends ConsumerWidget {
           const SizedBox(width: 4),
         ],
       ),
-      body: catalogue.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Failed to load catalogue: $e')),
-        data: (_) => const _DashboardBody(),
-      ),
+      body: _body(ref, catalogue, progress),
     );
+  }
+
+  Widget _body(
+    WidgetRef ref,
+    AsyncValue<Object?> catalogue,
+    AsyncValue<Object?> progress,
+  ) {
+    if (catalogue.hasError || progress.hasError) {
+      return ErrorRetryView(
+        message: "Couldn't load your dashboard. Check your connection and "
+            'try again.',
+        onRetry: () {
+          ref.invalidate(allSubjectsProvider);
+          ref.invalidate(progressControllerProvider);
+        },
+      );
+    }
+    if (!catalogue.hasValue || !progress.hasValue) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    return const _DashboardBody();
   }
 }
 
