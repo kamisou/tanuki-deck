@@ -1,0 +1,84 @@
+import '../../progress/domain/review_state.dart';
+import '../../subjects/domain/subject.dart';
+
+/// Pure planning logic over the catalogue and the learner's progress. No I/O —
+/// fully unit-testable.
+///
+/// Rules (from the product spec):
+///  - **Level unlock:** Guru-ing *all kanji* in a level unlocks the next level.
+///  - **Prerequisite gating:** a vocabulary word is locked until all of its
+///    component kanji have been learned (lesson completed).
+///  - **Prioritisation:** available lessons are ordered by their curated
+///    [Subject.lessonPosition].
+class LessonPlanner {
+  const LessonPlanner();
+
+  /// The highest level the learner has unlocked through progression (ignoring
+  /// subscription). Level 1 is always unlocked.
+  int unlockedLevel(List<Subject> all, Map<int, ReviewState> progress) {
+    var level = 1;
+    while (true) {
+      final kanji = all
+          .where((s) => s.type == SubjectType.kanji && s.level == level)
+          .toList();
+      // No kanji defined for this level → don't unlock further.
+      if (kanji.isEmpty) break;
+      final allGurued = kanji.every((k) {
+        final state = progress[k.id];
+        return state != null && state.isPassed;
+      });
+      if (!allGurued) break;
+      level++;
+    }
+    return level;
+  }
+
+  bool _isLearned(int subjectId, Map<int, ReviewState> progress) =>
+      progress.containsKey(subjectId);
+
+  /// Whether a subject's prerequisites are satisfied (all component kanji
+  /// learned). Kanji have no prerequisites here.
+  bool prerequisitesMet(Subject subject, Map<int, ReviewState> progress) {
+    return subject.componentSubjectIds
+        .every((id) => _isLearned(id, progress));
+  }
+
+  /// Lessons the learner can start now: not yet learned, within the unlocked
+  /// *and* subscription-accessible level, prerequisites met — ordered by
+  /// curated position.
+  List<Subject> availableLessons({
+    required List<Subject> all,
+    required Map<int, ReviewState> progress,
+    required int maxAccessibleLevel,
+  }) {
+    final ceiling = unlockedLevel(all, progress);
+    final effectiveCeiling =
+        ceiling < maxAccessibleLevel ? ceiling : maxAccessibleLevel;
+
+    final lessons = all.where((s) {
+      if (_isLearned(s.id, progress)) return false;
+      if (s.level > effectiveCeiling) return false;
+      return prerequisitesMet(s, progress);
+    }).toList()
+      ..sort((a, b) => a.lessonPosition.compareTo(b.lessonPosition));
+    return lessons;
+  }
+
+  /// Subjects due for review now, soonest-due first.
+  List<Subject> dueReviews({
+    required List<Subject> all,
+    required Map<int, ReviewState> progress,
+    required DateTime now,
+  }) {
+    final due = all.where((s) {
+      final state = progress[s.id];
+      return state != null && state.isDue(now);
+    }).toList()
+      ..sort((a, b) {
+        final av = progress[a.id]!.availableAt!;
+        final bv = progress[b.id]!.availableAt!;
+        return av.compareTo(bv);
+      });
+    return due;
+  }
+}

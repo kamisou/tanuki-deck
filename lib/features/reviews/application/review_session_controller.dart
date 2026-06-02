@@ -1,0 +1,158 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../grading/application/grading_providers.dart';
+import '../../progress/application/progress_controller.dart';
+import '../../subjects/domain/subject.dart';
+import '../domain/review_session.dart';
+import 'review_providers.dart';
+
+/// Drives a review session: presents each due subject's tasks (meaning, then
+/// reading for vocabulary), grades answers, re-asks on mistakes, and commits the
+/// SRS outcome once a subject's tasks are all passed.
+///
+/// Built `autoDispose` so a fresh session snapshots the due queue each time the
+/// review screen opens.
+class ReviewSessionController extends AutoDisposeNotifier<ReviewSessionState> {
+  @override
+  ReviewSessionState build() {
+    // Snapshot the queue once; shuffle for varied ordering within a session.
+    final due = [...ref.read(dueReviewsProvider)]..shuffle();
+    return ReviewSessionState.initial(due);
+  }
+
+  /// Grades the current answer and produces feedback. Does not advance; call
+  /// [next] after the learner acknowledges the feedback.
+  Future<void> submit(String answer) async {
+    final subject = state.currentSubject;
+    if (subject == null || state.grading || state.feedback != null) return;
+
+    state = state.copyWith(grading: true);
+
+    final task = state.currentTask;
+    if (task == ReviewTaskType.meaning) {
+      await _gradeMeaning(subject, answer);
+    } else {
+      _gradeReading(subject, answer);
+    }
+  }
+
+  Future<void> _gradeMeaning(Subject subject, String answer) async {
+    final grade = await ref
+        .read(meaningGraderProvider)
+        .grade(subject: subject, answer: answer);
+
+    if (!grade.accepted) {
+      state = state.copyWith(
+        grading: false,
+        meaningIncorrect: state.meaningIncorrect + 1,
+        feedback: ReviewFeedback(
+          correct: false,
+          task: ReviewTaskType.meaning,
+          subject: subject,
+          message: grade.feedback,
+        ),
+      );
+      return;
+    }
+
+    // Meaning passed. Kanji are complete now; vocabulary still needs a reading.
+    if (subject.quizzesReading) {
+      state = state.copyWith(
+        grading: false,
+        meaningPassed: true,
+        feedback: ReviewFeedback(
+          correct: true,
+          task: ReviewTaskType.meaning,
+          subject: subject,
+        ),
+      );
+    } else {
+      await _completeItem(subject);
+    }
+  }
+
+  void _gradeReading(Subject subject, String answer) {
+    final grade = ref
+        .read(readingGraderProvider)
+        .grade(subject: subject, answer: answer);
+
+    if (!grade.accepted) {
+      state = state.copyWith(
+        grading: false,
+        readingIncorrect: state.readingIncorrect + 1,
+        feedback: ReviewFeedback(
+          correct: false,
+          task: ReviewTaskType.reading,
+          subject: subject,
+          message: 'Not the expected reading.',
+        ),
+      );
+      return;
+    }
+    _completeItem(subject);
+  }
+
+  /// Commits the SRS outcome for a fully-passed subject and attaches the stage
+  /// change to the feedback.
+  Future<void> _completeItem(Subject subject) async {
+    final change = await ref.read(progressControllerProvider.notifier).applyReview(
+          subjectId: subject.id,
+          meaningIncorrect: state.meaningIncorrect,
+          readingIncorrect:
+              subject.quizzesReading ? state.readingIncorrect : null,
+        );
+
+    final flawless = state.meaningIncorrect == 0 && state.readingIncorrect == 0;
+    state = state.copyWith(
+      grading: false,
+      completedItems: state.completedItems + 1,
+      correctItems: state.correctItems + (flawless ? 1 : 0),
+      feedback: ReviewFeedback(
+        correct: true,
+        task: state.currentTask,
+        subject: subject,
+        itemCompleted: true,
+        stageChange: change,
+      ),
+    );
+  }
+
+  /// Acknowledges the current feedback and moves to the next prompt:
+  ///  - wrong answer → re-ask the same task;
+  ///  - correct meaning on vocab → switch to the reading task;
+  ///  - item completed → advance to the next subject.
+  void next() {
+    final feedback = state.feedback;
+    if (feedback == null) return;
+
+    // Wrong answer: clear feedback and re-ask the same task.
+    if (!feedback.correct) {
+      state = state.copyWith(clearFeedback: true);
+      return;
+    }
+
+    // Correct meaning for a vocabulary word: advance to the reading task.
+    if (feedback.task == ReviewTaskType.meaning &&
+        feedback.subject.quizzesReading &&
+        !feedback.itemCompleted) {
+      state = state.copyWith(
+        currentTask: ReviewTaskType.reading,
+        clearFeedback: true,
+      );
+      return;
+    }
+
+    // Item finished: move to the next subject and reset scratch counters.
+    state = state.copyWith(
+      currentIndex: state.currentIndex + 1,
+      currentTask: ReviewTaskType.meaning,
+      meaningIncorrect: 0,
+      readingIncorrect: 0,
+      meaningPassed: false,
+      clearFeedback: true,
+    );
+  }
+}
+
+final reviewSessionControllerProvider = AutoDisposeNotifierProvider<
+    ReviewSessionController, ReviewSessionState>(ReviewSessionController.new);
