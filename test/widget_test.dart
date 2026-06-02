@@ -96,7 +96,7 @@ void main() {
     // Let the auth state + stubbed catalogue futures resolve.
     await tester.pumpAndSettle();
 
-    expect(find.text('Nihongo'), findsOneWidget);
+    expect(find.text('Tanuki Deck'), findsOneWidget);
     expect(find.text('Lessons'), findsOneWidget);
     expect(find.text('Reviews'), findsOneWidget);
   });

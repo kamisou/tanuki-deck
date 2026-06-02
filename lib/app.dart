@@ -11,7 +11,7 @@ class JapaneseLearningApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(appRouterProvider);
     return MaterialApp.router(
-      title: 'Nihongo — Japanese Learning',
+      title: 'Tanuki Deck — Japanese Learning',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.dark(),
       darkTheme: AppTheme.dark(),

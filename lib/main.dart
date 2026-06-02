@@ -34,7 +34,7 @@ Future<void> main() async {
     return true;
   };
 
-  // The app gates behind sign-in (Google / Apple) via the router; the catalogue
+  // The app gates behind Google sign-in via the router; the catalogue
   // and per-user progress sync read from Firestore. Meaning answers are graded
   // semantically by Gemini (Firebase AI Logic); the subscription flow is backed
   // by the store billing SDK.

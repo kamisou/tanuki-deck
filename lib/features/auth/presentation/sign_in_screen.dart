@@ -1,12 +1,11 @@
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
-import '../../../core/theme/app_theme.dart';
 import '../application/auth_providers.dart';
 
-/// Gates the app behind authentication. Offers Google and Apple sign-in only —
-/// there is no anonymous / guest option.
+/// Gates the app behind authentication. Offers Google sign-in only — there is
+/// no anonymous / guest option.
 class SignInScreen extends ConsumerWidget {
   const SignInScreen({super.key});
 
@@ -26,9 +25,6 @@ class SignInScreen extends ConsumerWidget {
       }
     });
 
-    final appleAvailable = defaultTargetPlatform == TargetPlatform.iOS ||
-        defaultTargetPlatform == TargetPlatform.macOS;
-
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -36,22 +32,13 @@ class SignInScreen extends ConsumerWidget {
           child: Column(
             children: [
               const Spacer(),
-              Container(
-                height: 76,
-                width: 76,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  gradient: levelGradient(1),
-                  borderRadius: BorderRadius.circular(22),
-                ),
-                child: const Text('日',
-                    style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 40,
-                        fontWeight: FontWeight.w700)),
+              SvgPicture.asset(
+                'assets/vectors/logo.svg',
+                height: 96,
+                width: 96,
               ),
               const SizedBox(height: 24),
-              Text('Nihongo',
+              Text('Tanuki Deck',
                   style: theme.textTheme.headlineMedium
                       ?.copyWith(fontWeight: FontWeight.w800)),
               const SizedBox(height: 8),
@@ -68,14 +55,6 @@ class SignInScreen extends ConsumerWidget {
                 icon: Icons.g_mobiledata_rounded,
                 onPressed: busy ? null : controller.signInWithGoogle,
               ),
-              if (appleAvailable) ...[
-                const SizedBox(height: 12),
-                _ProviderButton(
-                  label: 'Continue with Apple',
-                  icon: Icons.apple,
-                  onPressed: busy ? null : controller.signInWithApple,
-                ),
-              ],
               const SizedBox(height: 20),
               SizedBox(
                 height: 20,

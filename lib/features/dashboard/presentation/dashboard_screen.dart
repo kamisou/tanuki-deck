@@ -19,7 +19,7 @@ class DashboardScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Nihongo'),
+        title: const Text('Tanuki Deck'),
         actions: [
           IconButton(
             tooltip: 'Subscription',

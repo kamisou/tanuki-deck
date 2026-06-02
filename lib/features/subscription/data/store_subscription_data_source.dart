@@ -16,8 +16,8 @@ class SubscriptionException implements Exception {
 }
 
 /// A [SubscriptionDataSource] backed by the platform store via
-/// [`in_app_purchase`](https://pub.dev/packages/in_app_purchase) — StoreKit on
-/// iOS, Play Billing on Android.
+/// [`in_app_purchase`](https://pub.dev/packages/in_app_purchase) — Play Billing
+/// on Android.
 ///
 /// Store purchases are inherently asynchronous: [InAppPurchase.buyNonConsumable]
 /// only *starts* the flow, and the outcome (purchased, restored, cancelled,
@@ -41,9 +41,9 @@ class StoreSubscriptionDataSource implements SubscriptionDataSource {
 
   final InAppPurchase _iap;
 
-  /// Maps each paid plan to the product id configured in App Store Connect /
-  /// the Play Console. Monthly/yearly are auto-renewable subscriptions; lifetime
-  /// is a non-consumable.
+  /// Maps each paid plan to the product id configured in the Play Console.
+  /// Monthly/yearly are auto-renewable subscriptions; lifetime is a
+  /// non-consumable.
   final Map<SubscriptionPlan, String> productIds;
 
   late final StreamSubscription<List<PurchaseDetails>> _purchaseSubscription;
