@@ -1,3 +1,4 @@
+import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
@@ -12,6 +13,15 @@ import 'core/firebase/firebase_environment.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  await FirebaseAppCheck.instance.activate(
+    providerAndroid: kDebugMode
+        ? const AndroidDebugProvider(
+            debugToken: String.fromEnvironment('FIREBASE_APPCHECK_DEBUG_TOKEN'),
+          )
+        : const AndroidPlayIntegrityProvider(),
+  );
+
   // In development, route Auth/Firestore to the local Emulator Suite when
   // started with --dart-define=USE_FIREBASE_EMULATORS=true.
   if (FirebaseEnvironment.useEmulators) {

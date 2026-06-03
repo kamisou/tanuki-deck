@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../presentation/components/error_retry_view.dart';
 import '../../../presentation/components/subject_widgets.dart';
 import '../../lessons/application/lesson_providers.dart';
 import '../../progress/application/progress_controller.dart';
@@ -26,6 +27,18 @@ class LevelsTab extends ConsumerWidget {
     final progress =
         ref.watch(progressControllerProvider).valueOrNull ?? const {};
 
+    if (catalogue.hasError) {
+      return ErrorRetryView(
+        message:
+            "Couldn't load your levels. Check your connection and "
+            'try again.',
+        onRetry: () {
+          ref.invalidate(allSubjectsProvider);
+          ref.invalidate(progressControllerProvider);
+        },
+      );
+    }
+
     if (catalogue.isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -36,9 +49,12 @@ class LevelsTab extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
       children: [
-        Text('Levels',
-            style: theme.textTheme.headlineLarge
-                ?.copyWith(fontWeight: FontWeight.w800)),
+        Text(
+          'Levels',
+          style: theme.textTheme.headlineLarge?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
+        ),
         const SizedBox(height: 20),
         for (final summary in standard) ...[
           summary.isCurrent
@@ -50,12 +66,14 @@ class LevelsTab extends ConsumerWidget {
           const SizedBox(height: 10),
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 12),
-            child: Text('TANUKI PRO',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.4,
-                )),
+            child: Text(
+              'TANUKI PRO',
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.4,
+              ),
+            ),
           ),
           for (final summary in pro) ...[
             _CompactLevelCard(summary: summary, currentLevel: currentLevel),
@@ -94,9 +112,12 @@ class _CurrentLevelCard extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          Text('Level ${summary.level}',
-                              style: theme.textTheme.titleLarge
-                                  ?.copyWith(fontWeight: FontWeight.w800)),
+                          Text(
+                            'Level ${summary.level}',
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
                           const SizedBox(width: 10),
                           const _Tag(
                             label: 'CURRENT',
@@ -109,7 +130,8 @@ class _CurrentLevelCard extends StatelessWidget {
                         '${summary.guruedItems} of ${summary.totalItems} '
                         'items at Guru',
                         style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant),
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
@@ -195,15 +217,20 @@ class _GridSectionState extends State<_GridSection> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(widget.title,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.4,
-                )),
-            Text('${widget.count}',
-                style: theme.textTheme.labelMedium
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            Text(
+              widget.title,
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.4,
+              ),
+            ),
+            Text(
+              '${widget.count}',
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 12),
@@ -229,9 +256,7 @@ class _GridSectionState extends State<_GridSection> {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    _showLocked
-                        ? 'Hide locked'
-                        : '${locked.length} locked',
+                    _showLocked ? 'Hide locked' : '${locked.length} locked',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                       fontWeight: FontWeight.w600,
@@ -283,25 +308,25 @@ class _CompactLevelCard extends StatelessWidget {
 
     final (IconData icon, Color iconColor, String subtitle) = switch (summary) {
       _ when summary.isPro => (
-          Icons.workspace_premium_rounded,
-          AppTheme.brand,
-          'Tanuki Pro · unlock every level of kanji & vocab',
-        ),
+        Icons.workspace_premium_rounded,
+        AppTheme.brand,
+        'Tanuki Pro · unlock every level of kanji & vocab',
+      ),
       _ when completed => (
-          Icons.check_circle_rounded,
-          FeedbackColors.correct,
-          'Completed · all ${summary.totalKanji} kanji at Guru',
-        ),
+        Icons.check_circle_rounded,
+        FeedbackColors.correct,
+        'Completed · all ${summary.totalKanji} kanji at Guru',
+      ),
       _ when summary.level == currentLevel + 1 => (
-          Icons.lock_outline_rounded,
-          theme.colorScheme.onSurfaceVariant,
-          'Guru all Level $currentLevel kanji to unlock',
-        ),
+        Icons.lock_outline_rounded,
+        theme.colorScheme.onSurfaceVariant,
+        'Guru all Level $currentLevel kanji to unlock',
+      ),
       _ => (
-          Icons.lock_outline_rounded,
-          theme.colorScheme.onSurfaceVariant,
-          'Complete the previous level',
-        ),
+        Icons.lock_outline_rounded,
+        theme.colorScheme.onSurfaceVariant,
+        'Complete the previous level',
+      ),
     };
 
     final card = Card(
@@ -324,14 +349,20 @@ class _CompactLevelCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Level ${summary.level}',
-                      style: theme.textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w800)),
+                  Text(
+                    'Level ${summary.level}',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                   const SizedBox(height: 2),
-                  Text(subtitle,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                          height: 1.3)),
+                  Text(
+                    subtitle,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      height: 1.3,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -368,12 +399,14 @@ class _LevelBadge extends StatelessWidget {
         gradient: colorGradient(color),
         borderRadius: BorderRadius.circular(16),
       ),
-      child: Text('$level',
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 22,
-            fontWeight: FontWeight.w800,
-          )),
+      child: Text(
+        '$level',
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 22,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
     );
   }
 }

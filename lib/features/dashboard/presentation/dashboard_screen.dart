@@ -648,8 +648,7 @@ class _CollectionLegend extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final entries = [
-      for (final c in kSrsCategoryOrder)
-        if ((counts[c] ?? 0) > 0) c,
+      ...kSrsCategoryOrder
     ];
     // Two columns, filling left-to-right then down.
     return Column(
@@ -659,13 +658,16 @@ class _CollectionLegend extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 10),
             child: Row(
               children: [
-                Expanded(child: _LegendStat(category: entries[i], count: counts[entries[i]]!)),
+                Expanded(child: _LegendStat(
+                  category: entries[i], 
+                  count: counts[entries[i]] ?? 0,
+                )),
                 const SizedBox(width: 12),
                 Expanded(
                   child: i + 1 < entries.length
                       ? _LegendStat(
                           category: entries[i + 1],
-                          count: counts[entries[i + 1]]!)
+                          count: counts[entries[i + 1]] ?? 0)
                       : const SizedBox.shrink(),
                 ),
               ],

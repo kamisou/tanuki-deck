@@ -26,7 +26,6 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     return Scaffold(
       extendBody: true,
       body: SafeArea(
-        bottom: false,
         child: IndexedStack(
           index: _index,
           children: const [HomeTab(), LevelsTab()],

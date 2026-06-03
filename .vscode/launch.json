@@ -7,15 +7,10 @@
         {
             "name": "Launch",
             "request": "launch",
-            "type": "dart"
-        },
-        {
-            "name": "Launch (Using Emulator)",
-            "request": "launch",
             "type": "dart",
             "args": [
-                "--dart-define=USE_FIREBASE_EMULATORS=true"
+                "--dart-define-from-file=.env"
             ]
-        }
+        },
     ]
 }
