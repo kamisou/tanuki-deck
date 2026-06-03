@@ -222,13 +222,14 @@ class _AccountMenu extends ConsumerWidget {
       itemBuilder: (context) => [
         const PopupMenuItem(value: 'paywall', child: Text('Tanuki Pro')),
         const PopupMenuItem(value: 'signout', child: Text('Sign out')),
-        PopupMenuItem(
-          value: 'delete',
-          child: Text(
-            'Delete account',
-            style: TextStyle(color: theme.colorScheme.error),
-          ),
-        ),
+        // TODO: letover account deletion (handle non-recent signin)
+        // PopupMenuItem(
+        //   value: 'delete',
+        //   child: Text(
+        //     'Delete account',
+        //     style: TextStyle(color: theme.colorScheme.error),
+        //   ),
+        // ),
       ],
     );
   }
