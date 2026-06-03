@@ -129,7 +129,7 @@ class _Header extends ConsumerWidget {
     final theme = Theme.of(context);
     return Row(
       children: [
-        SvgPicture.asset('assets/vectors/tanuki-logomark.svg',
+        SvgPicture.asset('assets/vectors/logo.svg',
             height: 34, width: 34),
         const SizedBox(width: 10),
         Text('Tanuki',
@@ -232,7 +232,7 @@ class _ReviewsHero extends StatelessWidget {
                 child: Opacity(
                   opacity: 0.16,
                   child: SvgPicture.asset(
-                    'assets/vectors/tanuki-logomark.svg',
+                    'assets/vectors/logo.svg',
                     height: 150,
                     width: 150,
                     colorFilter:
