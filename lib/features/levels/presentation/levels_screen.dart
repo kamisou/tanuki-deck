@@ -106,8 +106,8 @@ class _CurrentLevelCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${summary.guruedKanji} of ${summary.totalKanji} '
-                        'kanji at Guru',
+                        '${summary.guruedItems} of ${summary.totalItems} '
+                        'items at Guru',
                         style: theme.textTheme.bodyMedium?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant),
                       ),
@@ -120,9 +120,9 @@ class _CurrentLevelCard extends StatelessWidget {
             ClipRRect(
               borderRadius: BorderRadius.circular(99),
               child: LinearProgressIndicator(
-                value: summary.totalKanji == 0
+                value: summary.totalItems == 0
                     ? 0
-                    : summary.guruedKanji / summary.totalKanji,
+                    : summary.guruedItems / summary.totalItems,
                 minHeight: 8,
                 backgroundColor: theme.colorScheme.surfaceContainerHigh,
                 color: AppTheme.brand,
@@ -157,7 +157,7 @@ class _CurrentLevelCard extends StatelessWidget {
   }
 }
 
-class _GridSection extends StatelessWidget {
+class _GridSection extends StatefulWidget {
   const _GridSection({
     required this.title,
     required this.count,
@@ -170,48 +170,100 @@ class _GridSection extends StatelessWidget {
   final List<Subject> subjects;
   final Map<int, ReviewState> progress;
 
+  @override
+  State<_GridSection> createState() => _GridSectionState();
+}
+
+class _GridSectionState extends State<_GridSection> {
+  bool _showLocked = false;
+
   bool _locked(Subject s) {
-    if (progress.containsKey(s.id)) return false;
+    if (widget.progress.containsKey(s.id)) return false;
     // A vocab word is locked until all of its component kanji are learned.
-    return !s.componentSubjectIds.every(progress.containsKey);
+    return !s.componentSubjectIds.every(widget.progress.containsKey);
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final unlocked = widget.subjects.where((s) => !_locked(s)).toList();
+    final locked = widget.subjects.where(_locked).toList();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(title,
+            Text(widget.title,
                 style: theme.textTheme.labelMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 1.4,
                 )),
-            Text('$count',
+            Text('${widget.count}',
                 style: theme.textTheme.labelMedium
                     ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
           ],
         ),
         const SizedBox(height: 12),
-        GridView.count(
-          crossAxisCount: 6,
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          children: [
-            for (final s in subjects)
-              SubjectTile(
-                subject: s,
-                category: progress[s.id]?.stage.category,
-                locked: _locked(s),
+        _tileWrap(unlocked),
+        if (locked.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          // Locked items can be many, so they live behind a toggle and read as
+          // faded until revealed.
+          InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: () => setState(() => _showLocked = !_showLocked),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    _showLocked
+                        ? Icons.expand_less_rounded
+                        : Icons.expand_more_rounded,
+                    size: 18,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    _showLocked
+                        ? 'Hide locked'
+                        : '${locked.length} locked',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ),
+            ),
+          ),
+          if (_showLocked) ...[
+            const SizedBox(height: 8),
+            _tileWrap(locked),
           ],
-        ),
+        ],
+      ],
+    );
+  }
+
+  Widget _tileWrap(List<Subject> subjects) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final s in subjects)
+          SizedBox(
+            width: subjectTileWidth(s),
+            child: SubjectTile(
+              subject: s,
+              category: widget.progress[s.id]?.stage.category,
+              locked: _locked(s),
+            ),
+          ),
       ],
     );
   }

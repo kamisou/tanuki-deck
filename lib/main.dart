@@ -36,7 +36,10 @@ Future<void> main() async {
   };
 
   // Preload Google Fonts so the app doesn't flash a default font in the first screen.
-  await GoogleFonts.pendingFonts([GoogleFonts.interTextTheme()]);
+  await GoogleFonts.pendingFonts([
+    GoogleFonts.hankenGroteskTextTheme(),
+    GoogleFonts.zenKakuGothicNew(),
+  ]);
 
   // The app gates behind Google sign-in via the router; the catalogue
   // and per-user progress sync read from Firestore. Meaning answers are graded

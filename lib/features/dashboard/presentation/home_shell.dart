@@ -43,12 +43,15 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 }
 
 /// Central lightning button. Routes to reviews when items are due, else to
-/// lessons when new ones are available, else sits disabled.
+/// lessons when new ones are available, else sits disabled. A thick "cut-out"
+/// border in the scaffold colour punches it out of the floaty bar, and a copper
+/// glow draws the eye when there's a session to start (strongest for reviews).
 class _SessionFab extends ConsumerWidget {
   const _SessionFab();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
     final reviews = ref.watch(dueReviewsProvider);
     final lessons = ref.watch(availableLessonsProvider);
 
@@ -56,40 +59,42 @@ class _SessionFab extends ConsumerWidget {
         ? '/reviews'
         : (lessons.isNotEmpty ? '/lessons' : null);
     final enabled = target != null;
+    final emphasised = reviews.isNotEmpty;
 
     return Padding(
-      padding: const EdgeInsets.only(top: 6),
-      child: SizedBox(
-        height: 60,
-        width: 60,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: enabled ? colorGradient(AppTheme.brand) : null,
-            color: enabled ? null : Theme.of(context).colorScheme.surfaceContainerHigh,
-            boxShadow: enabled
-                ? [
-                    BoxShadow(
-                      color: AppTheme.brand.withValues(alpha: 0.5),
-                      blurRadius: 22,
-                      offset: const Offset(0, 8),
-                    ),
-                  ]
-                : null,
-          ),
-          child: Material(
-            color: Colors.transparent,
-            shape: const CircleBorder(),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: enabled ? () => context.push(target) : null,
-              child: Icon(
-                Icons.bolt_rounded,
-                size: 30,
-                color: enabled
-                    ? Colors.white
-                    : Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+      padding: const EdgeInsets.only(top: 4),
+      child: Container(
+        height: 64,
+        width: 64,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          gradient: enabled ? colorGradient(AppTheme.brand) : null,
+          color: enabled ? null : theme.colorScheme.surfaceContainerHighest,
+          // Halo that separates the button from the bar beneath it.
+          border: Border.all(color: theme.scaffoldBackgroundColor, width: 5),
+          boxShadow: enabled
+              ? [
+                  BoxShadow(
+                    color: AppTheme.brand.withValues(alpha: emphasised ? 0.6 : 0.32),
+                    blurRadius: emphasised ? 26 : 16,
+                    spreadRadius: emphasised ? 2 : 0,
+                    offset: const Offset(0, 6),
+                  ),
+                ]
+              : null,
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(15),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: enabled ? () => context.push(target) : null,
+            child: Icon(
+              Icons.bolt_rounded,
+              size: 28,
+              color: enabled
+                  ? Colors.white
+                  : theme.colorScheme.onSurfaceVariant,
             ),
           ),
         ),
@@ -98,6 +103,8 @@ class _SessionFab extends ConsumerWidget {
   }
 }
 
+/// A detached, rounded "floaty" nav bar that hovers above the screen edge with
+/// the session FAB rising over its centre.
 class _BottomBar extends StatelessWidget {
   const _BottomBar({required this.index, required this.onSelect});
 
@@ -107,33 +114,52 @@ class _BottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return BottomAppBar(
-      height: 76,
-      color: theme.colorScheme.surfaceContainer,
-      surfaceTintColor: Colors.transparent,
-      shape: const CircularNotchedRectangle(),
-      notchMargin: 8,
-      padding: EdgeInsets.zero,
-      child: Row(
-        children: [
-          Expanded(
-            child: _NavItem(
-              icon: Icons.home_rounded,
-              label: 'Home',
-              selected: index == 0,
-              onTap: () => onSelect(0),
+    return SafeArea(
+      top: false,
+      child: Container(
+        height: 66,
+        margin: const EdgeInsets.fromLTRB(24, 0, 24, 14),
+        // Drop shadow only; the surface, border and ink clipping live on the
+        // Material below so taps can't splash outside the rounded pill.
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(28),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.35),
+              blurRadius: 24,
+              offset: const Offset(0, 10),
             ),
+          ],
+        ),
+        child: Material(
+          color: theme.colorScheme.surfaceContainerHigh,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(28),
+            side: BorderSide(color: theme.colorScheme.outlineVariant),
           ),
-          const SizedBox(width: 72), // notch reserved for the FAB
-          Expanded(
-            child: _NavItem(
-              icon: Icons.grid_view_rounded,
-              label: 'Levels',
-              selected: index == 1,
-              onTap: () => onSelect(1),
-            ),
+          child: Row(
+            children: [
+              Expanded(
+                child: _NavItem(
+                  icon: Icons.home_rounded,
+                  label: 'Home',
+                  selected: index == 0,
+                  onTap: () => onSelect(0),
+                ),
+              ),
+              const SizedBox(width: 64), // gap the FAB rises over
+              Expanded(
+                child: _NavItem(
+                  icon: Icons.grid_view_rounded,
+                  label: 'Levels',
+                  selected: index == 1,
+                  onTap: () => onSelect(1),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -157,9 +183,8 @@ class _NavItem extends StatelessWidget {
     final theme = Theme.of(context);
     final color =
         selected ? AppTheme.brand : theme.colorScheme.onSurfaceVariant;
-    return InkResponse(
+    return InkWell(
       onTap: onTap,
-      radius: 48,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [

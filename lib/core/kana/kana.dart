@@ -29,13 +29,41 @@ bool _isRomaji(String input) =>
     input.isNotEmpty && RegExp(r"^[a-zA-Z\s'-]+$").hasMatch(input);
 
 /// Normalise a learner's reading answer to canonical hiragana for comparison.
+///
+/// Handles pure rōmaji, pure kana, *and* mixed input (e.g. the live-converted
+/// field can leave a trailing rōmaji cluster like `かn`): katakana is folded to
+/// hiragana first, then any remaining latin is run through the rōmaji converter
+/// so a leftover `n`/`shi` etc. still resolves.
 String normalizeReading(String raw) {
   final trimmed = raw.trim();
   if (trimmed.isEmpty) return '';
   if (_isRomaji(trimmed)) {
     return romajiToHiragana(trimmed.toLowerCase());
   }
-  return katakanaToHiragana(trimmed);
+  return romajiToHiragana(katakanaToHiragana(trimmed).toLowerCase());
+}
+
+/// Live conversion for a reading input field: converts every *complete* rōmaji
+/// syllable to hiragana while leaving a trailing incomplete consonant cluster
+/// (including a lone `n`) as latin, so typing `na` yields `な` rather than the
+/// `n` collapsing to `ん` prematurely. Existing kana is preserved.
+String convertRomajiToKanaLive(String text) {
+  // Only the tail being typed is latin; earlier text is already kana.
+  final match = RegExp(r'[A-Za-z]+$').firstMatch(text);
+  if (match == null) return text;
+
+  final head = text.substring(0, match.start);
+  final romaji = match.group(0)!.toLowerCase();
+
+  // Hold back a trailing run of consonants (no vowel yet) as still-incomplete.
+  final pendingMatch =
+      RegExp(r'[bcdfghjklmnpqrstvwxyz]+$').firstMatch(romaji);
+  final pending = pendingMatch != null ? romaji.substring(pendingMatch.start) : '';
+  final convertible =
+      pendingMatch != null ? romaji.substring(0, pendingMatch.start) : romaji;
+
+  final kana = convertible.isEmpty ? '' : romajiToHiragana(convertible);
+  return '$head$kana$pending';
 }
 
 /// Longest-match Hepburn rōmaji → hiragana converter. Handles digraphs,

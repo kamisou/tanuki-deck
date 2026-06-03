@@ -7,11 +7,25 @@ import '../../features/subjects/domain/subject.dart';
 String subjectLabel(SubjectType type) =>
     type == SubjectType.kanji ? 'Kanji' : 'Vocabulary';
 
-/// A compact square tile showing a subject's character on the Levels grid,
-/// tinted by its spaced-repetition stage. Three states:
-///  - **learned** ([category] set): coloured border + matching corner dot;
+/// Fixed height for a Levels-grid tile.
+const double kSubjectTileHeight = 58;
+
+/// Width a tile should occupy on the Levels grid. Single characters are
+/// square-ish; multi-character vocabulary gets a wider aspect ratio so its
+/// glyphs stay legible — but the widening is capped so a long word can't sprawl.
+double subjectTileWidth(Subject subject) {
+  final chars = subject.characters.runes.length;
+  return (48 + (chars - 1) * 20).clamp(48, 104).toDouble();
+}
+
+/// A character tile on the Levels grid, tinted by its spaced-repetition stage.
+/// Three states:
+///  - **learned** ([category] set): coloured fill/border + a dot beneath;
 ///  - **available** ([category] null, not [locked]): quiet neutral outline;
-///  - **locked**: a padlock placeholder (prerequisites unmet / level gated).
+///  - **locked**: a faded padlock (prerequisites unmet / level gated).
+///
+/// The glyph is scaled down to fit, so it never overflows or collides with the
+/// stage dot regardless of how wide the tile is.
 class SubjectTile extends StatelessWidget {
   const SubjectTile({
     super.key,
@@ -31,74 +45,56 @@ class SubjectTile extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final color = category == null ? null : srsCategoryColor(category!);
 
+    final Color fill;
+    final Color borderColor;
+    final Widget content;
     if (locked) {
-      return _frame(
-        scheme: scheme,
-        borderColor: scheme.outlineVariant,
-        fill: scheme.surfaceContainerHigh.withValues(alpha: 0.4),
+      fill = scheme.surfaceContainerHigh.withValues(alpha: 0.4);
+      borderColor = scheme.outlineVariant;
+      content = Center(
         child: Icon(Icons.lock_outline_rounded,
-            size: 20, color: scheme.onSurfaceVariant),
+            size: 18, color: scheme.onSurfaceVariant),
+      );
+    } else {
+      fill = color == null
+          ? scheme.surfaceContainerHigh
+          : color.withValues(alpha: 0.16);
+      borderColor = color ?? scheme.outline;
+      content = FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          subject.characters,
+          style: japaneseTextStyle(
+            color:
+                color == null ? scheme.onSurfaceVariant : Colors.white,
+            fontSize: 30,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
       );
     }
 
-    return _frame(
-      scheme: scheme,
-      borderColor: color ?? scheme.outline,
-      fill: color == null
-          ? scheme.surfaceContainerHigh
-          : color.withValues(alpha: 0.16),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          FittedBox(
-            child: Text(
-              subject.characters,
-              style: japaneseTextStyle(
-                color: color == null ? scheme.onSurfaceVariant : Colors.white,
-                fontSize: 26,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          if (color != null)
-            Positioned(
-              bottom: 6,
-              child: Container(
-                height: 6,
-                width: 6,
-                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _frame({
-    required ColorScheme scheme,
-    required Color borderColor,
-    required Color fill,
-    required Widget child,
-  }) {
-    final tile = Container(
-      alignment: Alignment.center,
-      padding: const EdgeInsets.symmetric(horizontal: 6),
+    Widget tile = Container(
+      height: kSubjectTileHeight,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
       decoration: BoxDecoration(
         color: fill,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: borderColor, width: 1.5),
       ),
-      child: child,
+      child: content,
     );
-    if (onTap == null) return tile;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: tile,
-      ),
-    );
+    if (onTap != null) {
+      tile = Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: tile,
+        ),
+      );
+    }
+    return locked ? Opacity(opacity: 0.5, child: tile) : tile;
   }
 }
 

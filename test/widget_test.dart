@@ -137,7 +137,7 @@ void main() {
 
     // Lands on the home shell: brand header, both nav tabs, and the lessons
     // card derived from the mocked catalogue.
-    expect(find.text('Tanuki'), findsOneWidget);
+    expect(find.text('Tanuki Deck'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Levels'), findsOneWidget);
     expect(find.text('lessons unlocked'), findsOneWidget);

@@ -19,6 +19,7 @@ class LevelSummary {
     required this.accessible,
     required this.isCurrent,
     required this.guruedKanji,
+    required this.guruedItems,
   });
 
   final int level;
@@ -34,28 +35,33 @@ class LevelSummary {
   /// The level the learner is actively working through.
   final bool isCurrent;
 
+  /// Kanji at Guru+ — this is the *unlock* condition for the next level.
   final int guruedKanji;
   int get totalKanji => kanji.length;
+
+  /// Kanji *and* vocabulary at Guru+ — full mastery of the level.
+  final int guruedItems;
+  int get totalItems => kanji.length + vocabulary.length;
 
   /// True when this level sits behind the paywall (a Tanuki Pro level).
   bool get isPro => !accessible;
 }
 
-/// Progress toward unlocking the next level: how many of the current level's
-/// kanji have reached Guru. Drives the dashboard's level ring.
+/// Progress toward fully mastering the current level: how many of its kanji and
+/// vocabulary have reached Guru. Drives the dashboard's level ring.
 class LevelProgress {
   const LevelProgress({
     required this.currentLevel,
-    required this.guruedKanji,
-    required this.totalKanji,
+    required this.guruedItems,
+    required this.totalItems,
   });
 
   final int currentLevel;
-  final int guruedKanji;
-  final int totalKanji;
+  final int guruedItems;
+  final int totalItems;
 
   int get nextLevel => currentLevel + 1;
-  double get fraction => totalKanji == 0 ? 0 : guruedKanji / totalKanji;
+  double get fraction => totalItems == 0 ? 0 : guruedItems / totalItems;
 }
 
 List<Subject> _subjects(Ref ref) =>
@@ -97,19 +103,21 @@ final levelSummariesProvider = Provider<List<LevelSummary>>((ref) {
           accessible: level <= maxAccessible,
           isCurrent: level == unlockedLevel,
           guruedKanji: kanji.where(passed).length,
+          guruedItems: kanji.where(passed).length + vocab.where(passed).length,
         );
       }(),
   ];
 });
 
-/// Progress through the current level's kanji, for the dashboard ring.
+/// Progress through the current level's kanji *and* vocabulary, for the
+/// dashboard ring.
 final currentLevelProgressProvider = Provider<LevelProgress>((ref) {
   final summaries = ref.watch(levelSummariesProvider);
   final currentLevel = ref.watch(unlockedLevelProvider);
   final current = summaries.where((s) => s.level == currentLevel).firstOrNull;
   return LevelProgress(
     currentLevel: currentLevel,
-    guruedKanji: current?.guruedKanji ?? 0,
-    totalKanji: current?.totalKanji ?? 0,
+    guruedItems: current?.guruedItems ?? 0,
+    totalItems: current?.totalItems ?? 0,
   );
 });

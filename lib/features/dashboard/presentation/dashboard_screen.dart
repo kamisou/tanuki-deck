@@ -7,6 +7,7 @@ import '../../../core/srs/srs_providers.dart';
 import '../../../core/srs/srs_stage.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../presentation/components/error_retry_view.dart';
+import '../../activity/application/activity_controller.dart';
 import '../../activity/application/activity_providers.dart';
 import '../../activity/domain/activity_stats.dart';
 import '../../auth/application/auth_providers.dart';
@@ -15,6 +16,7 @@ import '../../levels/application/level_providers.dart';
 import '../../progress/application/progress_controller.dart';
 import '../../reviews/application/review_providers.dart';
 import '../../subjects/application/subject_providers.dart';
+import '../../subscription/application/subscription_providers.dart';
 import '../../subscription/domain/subscription.dart';
 
 /// The "Home" tab: a snapshot of the learner's day — streak, due reviews,
@@ -71,10 +73,14 @@ class _HomeBody extends ConsumerWidget {
         '${_weekdayNames[now.weekday - 1]} · ${_monthNames[now.month - 1]} '
         '${now.day}';
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 120),
-      children: [
-        _Header(streak: streak),
+    return RefreshIndicator(
+      color: AppTheme.brand,
+      onRefresh: () => _refreshDashboard(ref),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 120),
+        children: [
+          _Header(streak: streak),
         const SizedBox(height: 24),
         Text(dateLabel,
             style: theme.textTheme.labelMedium?.copyWith(
@@ -115,8 +121,30 @@ class _HomeBody extends ConsumerWidget {
         const _CollectionCard(),
         const SizedBox(height: 16),
         const _ThisWeekCard(),
-      ],
+        ],
+      ),
     );
+  }
+}
+
+/// Re-fetches everything the dashboard derives from: the catalogue, the
+/// learner's progress, subscription status and review activity. Errors are
+/// swallowed so the pull-to-refresh spinner always resolves; the individual
+/// screens surface their own error states.
+Future<void> _refreshDashboard(WidgetRef ref) async {
+  ref.invalidate(allSubjectsProvider);
+  ref.invalidate(progressControllerProvider);
+  ref.invalidate(subscriptionControllerProvider);
+  ref.invalidate(activityControllerProvider);
+  try {
+    await Future.wait([
+      ref.read(allSubjectsProvider.future),
+      ref.read(progressControllerProvider.future),
+      ref.read(subscriptionControllerProvider.future),
+      ref.read(activityControllerProvider.future),
+    ]);
+  } catch (_) {
+    // Intentionally ignored — see doc comment.
   }
 }
 
@@ -132,7 +160,7 @@ class _Header extends ConsumerWidget {
         SvgPicture.asset('assets/vectors/logo.svg',
             height: 34, width: 34),
         const SizedBox(width: 10),
-        Text('Tanuki',
+        Text('Tanuki Deck',
             style: theme.textTheme.titleLarge
                 ?.copyWith(fontWeight: FontWeight.w800)),
         const Spacer(),
@@ -196,7 +224,8 @@ class _AccountMenu extends ConsumerWidget {
 }
 
 /// The lead card: due reviews, with the Tanuki watermark and a start button.
-/// When nothing is due it relaxes into an "all caught up" state.
+/// When reviews are due it's a vivid, tappable copper hero; when caught up it
+/// drops to a quiet flat card so the learner isn't tempted to tap a dead end.
 class _ReviewsHero extends StatelessWidget {
   const _ReviewsHero({required this.dueCount});
   final int dueCount;
@@ -206,17 +235,24 @@ class _ReviewsHero extends StatelessWidget {
     final theme = Theme.of(context);
     final hasDue = dueCount > 0;
 
+    final onColor =
+        hasDue ? Colors.white : theme.colorScheme.onSurfaceVariant;
+    final watermark = hasDue ? Colors.white : theme.colorScheme.onSurface;
+
     return DecoratedBox(
       decoration: BoxDecoration(
-        gradient: colorGradient(AppTheme.brand),
+        gradient: hasDue ? colorGradient(AppTheme.brand) : null,
+        color: hasDue ? null : theme.colorScheme.surfaceContainer,
         borderRadius: BorderRadius.circular(26),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.brand.withValues(alpha: 0.4),
-            blurRadius: 30,
-            offset: const Offset(0, 14),
-          ),
-        ],
+        boxShadow: hasDue
+            ? [
+                BoxShadow(
+                  color: AppTheme.brand.withValues(alpha: 0.4),
+                  blurRadius: 30,
+                  offset: const Offset(0, 14),
+                ),
+              ]
+            : null,
       ),
       child: Material(
         color: Colors.transparent,
@@ -230,13 +266,12 @@ class _ReviewsHero extends StatelessWidget {
                 right: -6,
                 top: 8,
                 child: Opacity(
-                  opacity: 0.16,
+                  opacity: hasDue ? 0.16 : 0.05,
                   child: SvgPicture.asset(
                     'assets/vectors/logo.svg',
                     height: 150,
                     width: 150,
-                    colorFilter:
-                        const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+                    colorFilter: ColorFilter.mode(watermark, BlendMode.srcIn),
                   ),
                 ),
               ),
@@ -248,7 +283,7 @@ class _ReviewsHero extends StatelessWidget {
                     Text(
                       hasDue ? 'REVIEWS READY' : 'ALL CAUGHT UP',
                       style: theme.textTheme.labelMedium?.copyWith(
-                        color: Colors.white.withValues(alpha: 0.9),
+                        color: onColor.withValues(alpha: 0.9),
                         fontWeight: FontWeight.w700,
                         letterSpacing: 1.4,
                       ),
@@ -279,7 +314,7 @@ class _ReviewsHero extends StatelessWidget {
                     else
                       Text('No reviews due — check back soon.',
                           style: theme.textTheme.titleMedium?.copyWith(
-                            color: Colors.white.withValues(alpha: 0.95),
+                            color: theme.colorScheme.onSurface,
                             fontWeight: FontWeight.w600,
                           )),
                     if (hasDue) ...[
@@ -330,6 +365,8 @@ class _HeroButton extends StatelessWidget {
   }
 }
 
+/// Mirrors the reviews hero at tile scale: prominent copper when lessons are
+/// waiting (so the learner is drawn to start them), quiet and flat when none.
 class _LessonsCard extends StatelessWidget {
   const _LessonsCard({required this.count, required this.onTap});
   final int count;
@@ -338,9 +375,30 @@ class _LessonsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Opacity(
-      opacity: onTap == null ? 0.55 : 1,
-      child: Card(
+    final prominent = onTap != null;
+
+    final onColor = prominent ? Colors.white : theme.colorScheme.onSurface;
+    final subColor = prominent
+        ? Colors.white.withValues(alpha: 0.9)
+        : theme.colorScheme.onSurfaceVariant;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: prominent ? colorGradient(AppTheme.brand) : null,
+        color: prominent ? null : theme.colorScheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: prominent
+            ? [
+                BoxShadow(
+                  color: AppTheme.brand.withValues(alpha: 0.4),
+                  blurRadius: 24,
+                  offset: const Offset(0, 12),
+                ),
+              ]
+            : null,
+      ),
+      child: Material(
+        color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(22),
           onTap: onTap,
@@ -354,20 +412,21 @@ class _LessonsCard extends StatelessWidget {
                   width: 44,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHigh,
+                    color: prominent
+                        ? Colors.white.withValues(alpha: 0.22)
+                        : theme.colorScheme.surfaceContainerHigh,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(Icons.menu_book_rounded,
-                      color: theme.colorScheme.onSurfaceVariant, size: 22),
+                      color: onColor, size: 22),
                 ),
                 const SizedBox(height: 22),
                 Text('$count',
                     style: theme.textTheme.headlineLarge
-                        ?.copyWith(fontWeight: FontWeight.w800)),
+                        ?.copyWith(fontWeight: FontWeight.w800, color: onColor)),
                 const SizedBox(height: 2),
                 Text('lessons unlocked',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant)),
+                    style: theme.textTheme.bodyMedium?.copyWith(color: subColor)),
               ],
             ),
           ),
@@ -406,7 +465,7 @@ class _LevelRingCard extends StatelessWidget {
                       color: AppTheme.brand,
                     ),
                   ),
-                  Text('${progress.guruedKanji}/${progress.totalKanji}',
+                  Text('${progress.guruedItems}/${progress.totalItems}',
                       style: theme.textTheme.bodySmall?.copyWith(
                           fontWeight: FontWeight.w800)),
                 ],
@@ -415,13 +474,14 @@ class _LevelRingCard extends StatelessWidget {
             const SizedBox(width: 14),
             Expanded(
               child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('To Level ${progress.nextLevel}',
                       style: theme.textTheme.titleMedium
                           ?.copyWith(fontWeight: FontWeight.w800)),
                   const SizedBox(height: 2),
-                  Text('Guru every kanji',
+                  Text('Guru every item',
                       style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                           height: 1.3)),
@@ -502,6 +562,9 @@ class _StackedBar extends StatelessWidget {
     return SizedBox(
       height: 10,
       child: Row(
+        // Stretch so each segment fills the 10px track — a DecoratedBox has no
+        // intrinsic height and would otherwise collapse to zero and vanish.
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (var i = 0; i < segments.length; i++) ...[
             if (i > 0) const SizedBox(width: 3),
@@ -646,20 +709,25 @@ class _WeekBar extends StatelessWidget {
     final color = day.isToday
         ? AppTheme.brand
         : AppTheme.brand.withValues(alpha: 0.28);
-    // Bar fills the 0..70px track proportionally; floor of 6px so empty days
-    // still read as a tick.
+    // The bar lives in a flexible track above the fixed label, so it can never
+    // push the column past its parent height. Floor of 6px so empty days read
+    // as a tick.
     final fraction = peak == 0 ? 0.0 : day.reviews / peak;
-    final barHeight = 6 + fraction * 64;
+    final barHeight = 6 + fraction * 48;
 
     return Column(
-      mainAxisAlignment: MainAxisAlignment.end,
       children: [
-        Container(
-          height: barHeight,
-          margin: const EdgeInsets.symmetric(horizontal: 5),
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(7),
+        Expanded(
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: Container(
+              height: barHeight,
+              margin: const EdgeInsets.symmetric(horizontal: 5),
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(7),
+              ),
+            ),
           ),
         ),
         const SizedBox(height: 8),
