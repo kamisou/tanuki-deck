@@ -10,6 +10,7 @@ import '../../../presentation/components/error_retry_view.dart';
 import '../../activity/application/activity_controller.dart';
 import '../../activity/application/activity_providers.dart';
 import '../../activity/domain/activity_stats.dart';
+import '../../auth/application/account_deletion_service.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../lessons/application/lesson_providers.dart';
 import '../../levels/application/level_providers.dart';
@@ -204,22 +205,78 @@ class _StreakChip extends StatelessWidget {
 class _AccountMenu extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
     return PopupMenuButton<String>(
       icon: Icon(Icons.more_vert_rounded,
-          color: Theme.of(context).colorScheme.onSurfaceVariant),
+          color: theme.colorScheme.onSurfaceVariant),
       onSelected: (value) {
         switch (value) {
           case 'paywall':
             context.push('/paywall');
           case 'signout':
             ref.read(authControllerProvider.notifier).signOut();
+          case 'delete':
+            _confirmDelete(context, ref);
         }
       },
-      itemBuilder: (context) => const [
-        PopupMenuItem(value: 'paywall', child: Text('Tanuki Pro')),
-        PopupMenuItem(value: 'signout', child: Text('Sign out')),
+      itemBuilder: (context) => [
+        const PopupMenuItem(value: 'paywall', child: Text('Tanuki Pro')),
+        const PopupMenuItem(value: 'signout', child: Text('Sign out')),
+        PopupMenuItem(
+          value: 'delete',
+          child: Text(
+            'Delete account',
+            style: TextStyle(color: theme.colorScheme.error),
+          ),
+        ),
       ],
     );
+  }
+
+  /// Confirms then performs account deletion. Warns that progress is erased
+  /// permanently and that an active Play subscription must be cancelled
+  /// separately (deletion is not a refund). On success, signs out — the router
+  /// then redirects to sign-in.
+  Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
+    final theme = Theme.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete account?'),
+        content: const Text(
+          'This permanently erases your account and all your learning '
+          'progress. This cannot be undone.\n\n'
+          'If you have an active Google Play subscription, cancel it separately '
+          'in Google Play — deleting your account is not a refund and does not '
+          'stop future charges.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(foregroundColor: theme.colorScheme.error),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    try {
+      await ref.read(accountDeletionServiceProvider).deleteAccount();
+      await ref.read(authControllerProvider.notifier).signOut();
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text("Couldn't delete your account. Please try again."),
+        ),
+      );
+    }
   }
 }
 
