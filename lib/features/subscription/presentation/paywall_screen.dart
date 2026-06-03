@@ -14,6 +14,7 @@ class PaywallScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final status = ref.watch(subscriptionControllerProvider);
+    final offers = ref.watch(subscriptionOffersProvider);
     final controller = ref.read(subscriptionControllerProvider.notifier);
 
     return Scaffold(
@@ -55,24 +56,37 @@ class PaywallScreen extends ConsumerWidget {
                     color: theme.colorScheme.onSurfaceVariant, height: 1.45),
               ),
               const SizedBox(height: 28),
-              _PlanCard(
-                title: 'Monthly',
-                price: '\$8.99 / month',
-                onTap: () => _purchase(
-                    context, controller, SubscriptionPlan.monthly),
-              ),
-              _PlanCard(
-                title: 'Yearly',
-                price: '\$59.99 / year',
-                highlight: 'Best value',
-                onTap: () => _purchase(
-                    context, controller, SubscriptionPlan.yearly),
-              ),
-              _PlanCard(
-                title: 'Lifetime',
-                price: '\$149.99 once',
-                onTap: () => _purchase(
-                    context, controller, SubscriptionPlan.lifetime),
+              // Prices come straight from the store (localized to the user's
+              // region), so the plan cards wait on the offers query.
+              offers.when(
+                loading: () => const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 32),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+                error: (e, _) => ErrorRetryView(
+                  message: "Couldn't load plan prices. Check your connection "
+                      'and try again.',
+                  onRetry: () => ref.invalidate(subscriptionOffersProvider),
+                ),
+                data: (byPlan) => Column(
+                  children: [
+                    if (byPlan[SubscriptionPlan.monthly] case final monthly?)
+                      _PlanCard(
+                        title: 'Monthly',
+                        price: '${monthly.price} / month',
+                        onTap: () => _purchase(
+                            context, controller, SubscriptionPlan.monthly),
+                      ),
+                    if (byPlan[SubscriptionPlan.yearly] case final yearly?)
+                      _PlanCard(
+                        title: 'Yearly',
+                        price: '${yearly.price} / year',
+                        highlight: 'Best value',
+                        onTap: () => _purchase(
+                            context, controller, SubscriptionPlan.yearly),
+                      ),
+                  ],
+                ),
               ),
               const SizedBox(height: 8),
               Center(

@@ -5,33 +5,56 @@ import '../data/store_subscription_data_source.dart';
 import '../data/subscription_data_source.dart';
 import '../domain/subscription.dart';
 
-/// Store product ids, supplied at build time with
-/// `--dart-define=SUB_MONTHLY_ID=...` (etc.). The defaults match the ids set up
-/// in App Store Connect / the Play Console; override per flavour if they differ.
-const String _kMonthlyProductId =
-    String.fromEnvironment('SUB_MONTHLY_ID', defaultValue: 'jp_premium_monthly');
-const String _kYearlyProductId =
-    String.fromEnvironment('SUB_YEARLY_ID', defaultValue: 'jp_premium_yearly');
-const String _kLifetimeProductId = String.fromEnvironment(
-  'SUB_LIFETIME_ID',
-  defaultValue: 'jp_premium_lifetime',
-);
+/// Store ids, supplied at build time with `--dart-define=SUB_PRODUCT_ID=...`
+/// (etc.). Monthly and yearly are two **base plans** of one auto-renewable
+/// subscription product, so they share [_kSubscriptionProductId] and differ only
+/// by base plan id. Defaults are placeholders — set the real ids once the
+/// products exist in the Play Console. Override per flavour if they differ.
+const String _kSubscriptionProductId =
+    String.fromEnvironment('SUB_PRODUCT_ID', defaultValue: 'jp_premium');
+const String _kMonthlyBasePlanId =
+    String.fromEnvironment('SUB_MONTHLY_BASE_PLAN', defaultValue: 'monthly');
+const String _kYearlyBasePlanId =
+    String.fromEnvironment('SUB_YEARLY_BASE_PLAN', defaultValue: 'yearly');
+
+/// When true (`--dart-define=SUB_USE_STUB=true`), the in-memory
+/// [StubSubscriptionDataSource] is used instead of the real store — handy in
+/// development before the products are configured, so the paywall and its
+/// (placeholder) prices render without a store connection. Production builds
+/// leave this false and talk to Google Play.
+const bool _kUseStub = bool.fromEnvironment('SUB_USE_STUB');
 
 /// Source of the learner's subscription status and the purchase flow. Backed by
 /// the platform store (App Store / Google Play) via `in_app_purchase`; override
 /// in `ProviderScope` with [StubSubscriptionDataSource] for tests or to run
 /// without a store connection.
 final subscriptionDataSourceProvider = Provider<SubscriptionDataSource>((ref) {
+  if (_kUseStub) return StubSubscriptionDataSource();
+
   final source = StoreSubscriptionDataSource(
     InAppPurchase.instance,
-    productIds: const {
-      SubscriptionPlan.monthly: _kMonthlyProductId,
-      SubscriptionPlan.yearly: _kYearlyProductId,
-      SubscriptionPlan.lifetime: _kLifetimeProductId,
+    planIds: const {
+      SubscriptionPlan.monthly: PlanStoreId(
+        productId: _kSubscriptionProductId,
+        basePlanId: _kMonthlyBasePlanId,
+      ),
+      SubscriptionPlan.yearly: PlanStoreId(
+        productId: _kSubscriptionProductId,
+        basePlanId: _kYearlyBasePlanId,
+      ),
     },
   );
   ref.onDispose(source.dispose);
   return source;
+});
+
+/// The purchasable plans with their store-supplied localized prices, keyed by
+/// plan for easy lookup in the paywall. Re-fetched when the data source changes
+/// (e.g. invalidated on retry).
+final subscriptionOffersProvider =
+    FutureProvider<Map<SubscriptionPlan, SubscriptionOffer>>((ref) async {
+  final offers = await ref.watch(subscriptionDataSourceProvider).offers();
+  return {for (final offer in offers) offer.plan: offer};
 });
 
 /// The learner's current subscription status. Mutated through

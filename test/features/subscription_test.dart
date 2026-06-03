@@ -9,8 +9,8 @@ void main() {
       expect(const SubscriptionStatus.free().isActiveAt(now), isFalse);
     });
 
-    test('lifetime (no expiry) is always active', () {
-      const status = SubscriptionStatus(plan: SubscriptionPlan.lifetime);
+    test('subscription with no known expiry is treated as active', () {
+      const status = SubscriptionStatus(plan: SubscriptionPlan.monthly);
       expect(status.isActiveAt(now), isTrue);
     });
 
@@ -36,8 +36,11 @@ void main() {
       expect(const SubscriptionStatus.free().maxAccessibleLevel, kFreeMaxLevel);
     });
 
-    test('lifetime unlocks well past the free max level', () {
-      const status = SubscriptionStatus(plan: SubscriptionPlan.lifetime);
+    test('an active subscription unlocks well past the free max level', () {
+      final status = SubscriptionStatus(
+        plan: SubscriptionPlan.yearly,
+        expiresAt: now.add(const Duration(days: 365)),
+      );
       expect(status.maxAccessibleLevel, greaterThan(kFreeMaxLevel));
     });
   });
