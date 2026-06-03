@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:japanese_learning_app/app.dart';
 import 'package:japanese_learning_app/core/firebase/firebase_providers.dart';
+import 'package:japanese_learning_app/features/activity/application/activity_providers.dart';
+import 'package:japanese_learning_app/features/activity/data/activity_data_source.dart';
 import 'package:japanese_learning_app/features/progress/application/progress_providers.dart';
 import 'package:japanese_learning_app/features/progress/data/progress_sync_data_source.dart';
 import 'package:japanese_learning_app/features/subjects/application/subject_providers.dart';
@@ -122,6 +124,10 @@ void main() {
           subjectDataSourceProvider.overrideWithValue(catalogue),
           progressSyncDataSourceProvider
               .overrideWithValue(NoopProgressSyncDataSource()),
+          // The signed-in fake user has a uid, so without this the activity
+          // store would reach for Firestore. Keep it offline.
+          activityDataSourceProvider
+              .overrideWithValue(NoopActivityDataSource()),
         ],
         child: const JapaneseLearningApp(),
       ),
@@ -129,8 +135,11 @@ void main() {
     // Let the auth state + stubbed catalogue futures resolve.
     await tester.pumpAndSettle();
 
-    expect(find.text('Tanuki Deck'), findsOneWidget);
-    expect(find.text('Lessons'), findsOneWidget);
-    expect(find.text('Reviews'), findsOneWidget);
+    // Lands on the home shell: brand header, both nav tabs, and the lessons
+    // card derived from the mocked catalogue.
+    expect(find.text('Tanuki'), findsOneWidget);
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Levels'), findsOneWidget);
+    expect(find.text('lessons unlocked'), findsOneWidget);
   });
 }

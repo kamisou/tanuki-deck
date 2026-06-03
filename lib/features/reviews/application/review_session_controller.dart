@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/firebase/firebase_providers.dart';
 import '../../../core/srs/srs_engine.dart';
+import '../../activity/application/activity_controller.dart';
 import '../../grading/application/grading_providers.dart';
 import '../../grading/domain/meaning_grader.dart';
 import '../../progress/application/progress_controller.dart';
@@ -147,6 +150,10 @@ class ReviewSessionController extends AutoDisposeNotifier<ReviewSessionState> {
       );
       return;
     }
+
+    // Count this finished item toward today's activity (streak + weekly chart).
+    // Best-effort and decoupled from the SRS write, so it never blocks reviews.
+    unawaited(ref.read(activityControllerProvider.notifier).recordReviews());
 
     final flawless = state.meaningIncorrect == 0 && state.readingIncorrect == 0;
     ref.read(firebaseAnalyticsProvider).logEvent(

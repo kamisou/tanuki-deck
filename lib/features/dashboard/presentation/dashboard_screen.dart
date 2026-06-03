@@ -1,54 +1,35 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/srs/srs_providers.dart';
 import '../../../core/srs/srs_stage.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../presentation/components/error_retry_view.dart';
+import '../../activity/application/activity_providers.dart';
+import '../../activity/domain/activity_stats.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../lessons/application/lesson_providers.dart';
+import '../../levels/application/level_providers.dart';
 import '../../progress/application/progress_controller.dart';
 import '../../reviews/application/review_providers.dart';
 import '../../subjects/application/subject_providers.dart';
+import '../../subscription/domain/subscription.dart';
 
-class DashboardScreen extends ConsumerWidget {
-  const DashboardScreen({super.key});
+/// The "Home" tab: a snapshot of the learner's day — streak, due reviews,
+/// available lessons, level progress, collection make-up and the week's pace.
+class HomeTab extends ConsumerWidget {
+  const HomeTab({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // The dashboard and everything derived from it (lessons, reviews, level)
-    // need both the catalogue and the learner's progress. Gate on both: show a
-    // single loading/error state rather than letting derived providers silently
-    // fall back to empty data on a failed load.
+    // Gate the dashboard on the two loads everything is derived from. Activity
+    // is intentionally *not* gated: streak/chart degrade to zero rather than
+    // blocking the whole screen if that read is slow or fails.
     final catalogue = ref.watch(allSubjectsProvider);
     final progress = ref.watch(progressControllerProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Tanuki Deck'),
-        actions: [
-          IconButton(
-            tooltip: 'Subscription',
-            icon: const Icon(Icons.workspace_premium_outlined),
-            onPressed: () => context.push('/paywall'),
-          ),
-          IconButton(
-            tooltip: 'Sign out',
-            icon: const Icon(Icons.logout_rounded),
-            onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
-          ),
-          const SizedBox(width: 4),
-        ],
-      ),
-      body: _body(ref, catalogue, progress),
-    );
-  }
-
-  Widget _body(
-    WidgetRef ref,
-    AsyncValue<Object?> catalogue,
-    AsyncValue<Object?> progress,
-  ) {
     if (catalogue.hasError || progress.hasError) {
       return ErrorRetryView(
         message: "Couldn't load your dashboard. Check your connection and "
@@ -62,137 +43,373 @@ class DashboardScreen extends ConsumerWidget {
     if (!catalogue.hasValue || !progress.hasValue) {
       return const Center(child: CircularProgressIndicator());
     }
-    return const _DashboardBody();
+    return const _HomeBody();
   }
 }
 
-class _DashboardBody extends ConsumerWidget {
-  const _DashboardBody();
+const _weekdayNames = [
+  'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY',
+];
+const _monthNames = [
+  'JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE',
+  'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER',
+];
+
+class _HomeBody extends ConsumerWidget {
+  const _HomeBody();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final lessons = ref.watch(availableLessonsProvider);
     final reviews = ref.watch(dueReviewsProvider);
-    final level = ref.watch(unlockedLevelProvider);
+    final streak = ref.watch(currentStreakProvider);
+    final levelProgress = ref.watch(currentLevelProgressProvider);
     final blockedByPaywall = ref.watch(isBlockedByPaywallProvider);
-    final progress =
-        ref.watch(progressControllerProvider).valueOrNull ?? const {};
-
-    final burned =
-        progress.values.where((s) => s.stage == SrsStage.burned).length;
-    final passed = progress.values.where((s) => s.isPassed).length;
+    final now = ref.watch(clockProvider)();
+    final dateLabel =
+        '${_weekdayNames[now.weekday - 1]} · ${_monthNames[now.month - 1]} '
+        '${now.day}';
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 120),
       children: [
+        _Header(streak: streak),
+        const SizedBox(height: 24),
+        Text(dateLabel,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.2,
+            )),
+        const SizedBox(height: 6),
         Text(
-          'Keep your reviews up to grow your\nkanji & vocabulary.',
-          style: theme.textTheme.titleMedium
-              ?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.3),
+          streak > 0 ? 'Keep the streak alive' : 'Build your streak today',
+          style: theme.textTheme.displaySmall
+              ?.copyWith(fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 20),
-        _LevelHero(level: level),
+        _ReviewsHero(dueCount: reviews.length),
         const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: _ActionCard(
-                title: 'Lessons',
-                count: lessons.length,
-                subtitle: 'new items',
-                icon: Icons.auto_stories_rounded,
-                color: levelColor(level),
-                prominent: true,
-                onTap: lessons.isEmpty ? null : () => context.push('/lessons'),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _LessonsCard(
+                  count: lessons.length,
+                  onTap:
+                      lessons.isEmpty ? null : () => context.push('/lessons'),
+                ),
               ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: _ActionCard(
-                title: 'Reviews',
-                count: reviews.length,
-                subtitle: 'due now',
-                icon: Icons.bolt_rounded,
-                color: AppTheme.brand,
-                prominent: false,
-                onTap: reviews.isEmpty ? null : () => context.push('/reviews'),
-              ),
-            ),
-          ],
+              const SizedBox(width: 14),
+              Expanded(child: _LevelRingCard(progress: levelProgress)),
+            ],
+          ),
         ),
         if (blockedByPaywall) ...[
           const SizedBox(height: 16),
           _PaywallBanner(onTap: () => context.push('/paywall')),
         ],
-        const SizedBox(height: 28),
-        Padding(
-          padding: const EdgeInsets.only(left: 4),
-          child: Text('Progress',
-              style: theme.textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w700)),
-        ),
-        const SizedBox(height: 12),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 12),
-            child: Row(
-              children: [
-                _Stat(label: 'Learned', value: progress.length),
-                _StatDivider(),
-                _Stat(label: 'Guru+', value: passed),
-                _StatDivider(),
-                _Stat(label: 'Burned', value: burned),
-              ],
-            ),
-          ),
-        ),
-        if (lessons.isEmpty && reviews.isEmpty) ...[
-          const SizedBox(height: 28),
-          Center(
-            child: Text(
-              'All caught up — check back when reviews are due. 🎉',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-            ),
-          ),
-        ],
+        const SizedBox(height: 16),
+        const _CollectionCard(),
+        const SizedBox(height: 16),
+        const _ThisWeekCard(),
       ],
     );
   }
 }
 
-/// Flat status card for the learner's current level. Kept intentionally quiet
-/// so the actionable Lessons/Reviews cards read as the primary tap targets.
-class _LevelHero extends StatelessWidget {
-  const _LevelHero({required this.level});
-  final int level;
+class _Header extends ConsumerWidget {
+  const _Header({required this.streak});
+  final int streak;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        SvgPicture.asset('assets/vectors/tanuki-logomark.svg',
+            height: 34, width: 34),
+        const SizedBox(width: 10),
+        Text('Tanuki',
+            style: theme.textTheme.titleLarge
+                ?.copyWith(fontWeight: FontWeight.w800)),
+        const Spacer(),
+        _StreakChip(streak: streak),
+        _AccountMenu(),
+      ],
+    );
+  }
+}
+
+class _StreakChip extends StatelessWidget {
+  const _StreakChip({required this.streak});
+  final int streak;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        color: AppTheme.brand.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.local_fire_department_rounded,
+              color: AppTheme.brand, size: 18),
+          const SizedBox(width: 6),
+          Text('$streak',
+              style: const TextStyle(
+                color: AppTheme.brand,
+                fontWeight: FontWeight.w800,
+                fontSize: 15,
+              )),
+        ],
+      ),
+    );
+  }
+}
+
+class _AccountMenu extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return PopupMenuButton<String>(
+      icon: Icon(Icons.more_vert_rounded,
+          color: Theme.of(context).colorScheme.onSurfaceVariant),
+      onSelected: (value) {
+        switch (value) {
+          case 'paywall':
+            context.push('/paywall');
+          case 'signout':
+            ref.read(authControllerProvider.notifier).signOut();
+        }
+      },
+      itemBuilder: (context) => const [
+        PopupMenuItem(value: 'paywall', child: Text('Tanuki Pro')),
+        PopupMenuItem(value: 'signout', child: Text('Sign out')),
+      ],
+    );
+  }
+}
+
+/// The lead card: due reviews, with the Tanuki watermark and a start button.
+/// When nothing is due it relaxes into an "all caught up" state.
+class _ReviewsHero extends StatelessWidget {
+  const _ReviewsHero({required this.dueCount});
+  final int dueCount;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = levelColor(level);
+    final hasDue = dueCount > 0;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: colorGradient(AppTheme.brand),
+        borderRadius: BorderRadius.circular(26),
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.brand.withValues(alpha: 0.4),
+            blurRadius: 30,
+            offset: const Offset(0, 14),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(26),
+          onTap: hasDue ? () => context.push('/reviews') : null,
+          child: Stack(
+            children: [
+              // Faded mascot watermark.
+              Positioned(
+                right: -6,
+                top: 8,
+                child: Opacity(
+                  opacity: 0.16,
+                  child: SvgPicture.asset(
+                    'assets/vectors/tanuki-logomark.svg',
+                    height: 150,
+                    width: 150,
+                    colorFilter:
+                        const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      hasDue ? 'REVIEWS READY' : 'ALL CAUGHT UP',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: Colors.white.withValues(alpha: 0.9),
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    if (hasDue)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text('$dueCount',
+                              style: theme.textTheme.displayMedium?.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                height: 1,
+                              )),
+                          const SizedBox(width: 10),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: Text('items due now',
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  color: Colors.white.withValues(alpha: 0.95),
+                                  fontWeight: FontWeight.w600,
+                                )),
+                          ),
+                        ],
+                      )
+                    else
+                      Text('No reviews due — check back soon.',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: Colors.white.withValues(alpha: 0.95),
+                            fontWeight: FontWeight.w600,
+                          )),
+                    if (hasDue) ...[
+                      const SizedBox(height: 18),
+                      _HeroButton(onTap: () => context.push('/reviews')),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HeroButton extends StatelessWidget {
+  const _HeroButton({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white.withValues(alpha: 0.22),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.play_arrow_rounded, color: Colors.white, size: 22),
+              SizedBox(width: 8),
+              Text('Start session',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                  )),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LessonsCard extends StatelessWidget {
+  const _LessonsCard({required this.count, required this.onTap});
+  final int count;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Opacity(
+      opacity: onTap == null ? 0.55 : 1,
+      child: Card(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  height: 44,
+                  width: 44,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainerHigh,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(Icons.menu_book_rounded,
+                      color: theme.colorScheme.onSurfaceVariant, size: 22),
+                ),
+                const SizedBox(height: 22),
+                Text('$count',
+                    style: theme.textTheme.headlineLarge
+                        ?.copyWith(fontWeight: FontWeight.w800)),
+                const SizedBox(height: 2),
+                Text('lessons unlocked',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LevelRingCard extends StatelessWidget {
+  const _LevelRingCard({required this.progress});
+  final LevelProgress progress;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 20),
+        padding: const EdgeInsets.all(18),
         child: Row(
           children: [
-            Container(
-              height: 44,
-              width: 44,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.16),
-                shape: BoxShape.circle,
-              ),
-              child: Text(
-                '$level',
-                style: TextStyle(
-                  color: color,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                ),
+            SizedBox(
+              height: 60,
+              width: 60,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  SizedBox(
+                    height: 60,
+                    width: 60,
+                    child: CircularProgressIndicator(
+                      value: progress.fraction,
+                      strokeWidth: 6,
+                      strokeCap: StrokeCap.round,
+                      backgroundColor: theme.colorScheme.surfaceContainerHigh,
+                      color: AppTheme.brand,
+                    ),
+                  ),
+                  Text('${progress.guruedKanji}/${progress.totalKanji}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.w800)),
+                ],
               ),
             ),
             const SizedBox(width: 14),
@@ -200,22 +417,14 @@ class _LevelHero extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'CURRENT LEVEL',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.4,
-                    ),
-                  ),
+                  Text('To Level ${progress.nextLevel}',
+                      style: theme.textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w800)),
                   const SizedBox(height: 2),
-                  Text(
-                    'Level $level',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      color: color,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
+                  Text('Guru every kanji',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                          height: 1.3)),
                 ],
               ),
             ),
@@ -226,161 +435,242 @@ class _LevelHero extends StatelessWidget {
   }
 }
 
-class _ActionCard extends StatelessWidget {
-  const _ActionCard({
-    required this.title,
-    required this.count,
-    required this.subtitle,
-    required this.icon,
-    required this.color,
-    required this.prominent,
-    required this.onTap,
-  });
-
-  final String title;
-  final int count;
-  final String subtitle;
-  final IconData icon;
-  final Color color;
-
-  /// Whether this card is the lead action. Prominent cards carry a stronger
-  /// colour glow so the secondary card reads lower in the visual hierarchy.
-  final bool prominent;
-  final VoidCallback? onTap;
+/// Breakdown of every learned item by SRS stage: a stacked bar + legend counts.
+class _CollectionCard extends ConsumerWidget {
+  const _CollectionCard();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final enabled = onTap != null;
+    final progress =
+        ref.watch(progressControllerProvider).valueOrNull ?? const {};
 
-    // Prominent cards are vivid gradient tiles that pop off the page; the
-    // secondary card is a flat, quietly tinted surface so it clearly sits a
-    // tier lower in the visual hierarchy.
-    final onCard =
-        prominent ? Colors.white : theme.colorScheme.onSurface;
-    final iconChipColor = prominent
-        ? Colors.white.withValues(alpha: 0.22)
-        : color.withValues(alpha: 0.16);
+    final counts = <SrsCategory, int>{};
+    for (final state in progress.values) {
+      final c = state.stage.category;
+      counts[c] = (counts[c] ?? 0) + 1;
+    }
+    final total = progress.length;
 
-    return Opacity(
-      opacity: enabled ? 1 : 0.5,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: prominent ? colorGradient(color) : null,
-          color: prominent ? null : theme.colorScheme.surfaceContainer,
-          borderRadius: BorderRadius.circular(22),
-          border: prominent
-              ? null
-              : Border.all(color: theme.colorScheme.outlineVariant),
-          boxShadow: enabled && prominent
-              ? [
-                  BoxShadow(
-                    color: color.withValues(alpha: 0.45),
-                    blurRadius: 30,
-                    offset: const Offset(0, 14),
-                  ),
-                ]
-              : null,
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(22),
-            splashColor: (prominent ? Colors.white : color)
-                .withValues(alpha: 0.12),
-            highlightColor: (prominent ? Colors.white : color)
-                .withValues(alpha: 0.06),
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Container(
-                        height: 40,
-                        width: 40,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: iconChipColor,
-                          borderRadius: BorderRadius.circular(12),
-                          border: prominent
-                              ? Border.all(
-                                  color: Colors.white.withValues(alpha: 0.35))
-                              : null,
-                        ),
-                        child: Icon(icon,
-                            color: prominent ? Colors.white : color, size: 22),
-                      ),
-                      Icon(Icons.arrow_forward_rounded,
-                          color: prominent
-                              ? Colors.white.withValues(alpha: 0.85)
-                              : theme.colorScheme.onSurfaceVariant,
-                          size: 20),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  Text(
-                    '$count',
-                    style: theme.textTheme.displaySmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: prominent ? Colors.white : color,
-                      letterSpacing: -1,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(title,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700, color: onCard)),
-                  Text(subtitle,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                          color: prominent
-                              ? Colors.white.withValues(alpha: 0.85)
-                              : theme.colorScheme.onSurfaceVariant)),
-                ],
-              ),
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('YOUR COLLECTION',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.2,
+                    )),
+                Text('$total items',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant)),
+              ],
             ),
-          ),
+            const SizedBox(height: 16),
+            if (total == 0)
+              Text('Complete a lesson to start your collection.',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant))
+            else ...[
+              _StackedBar(counts: counts),
+              const SizedBox(height: 18),
+              _CollectionLegend(counts: counts),
+            ],
+          ],
         ),
       ),
     );
   }
 }
 
-class _Stat extends StatelessWidget {
-  const _Stat({required this.label, required this.value});
-  final String label;
-  final int value;
+class _StackedBar extends StatelessWidget {
+  const _StackedBar({required this.counts});
+  final Map<SrsCategory, int> counts;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Expanded(
-      child: Column(
+    final segments = [
+      for (final c in kSrsCategoryOrder)
+        if ((counts[c] ?? 0) > 0) (c, counts[c]!),
+    ];
+    return SizedBox(
+      height: 10,
+      child: Row(
         children: [
-          Text('$value',
-              style: theme.textTheme.headlineMedium
-                  ?.copyWith(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 2),
-          Text(label,
-              style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w500)),
+          for (var i = 0; i < segments.length; i++) ...[
+            if (i > 0) const SizedBox(width: 3),
+            Expanded(
+              flex: segments[i].$2,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: srsCategoryColor(segments[i].$1),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 }
 
-class _StatDivider extends StatelessWidget {
+class _CollectionLegend extends StatelessWidget {
+  const _CollectionLegend({required this.counts});
+  final Map<SrsCategory, int> counts;
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 1,
-      height: 36,
-      color: Theme.of(context).colorScheme.outlineVariant,
+    final entries = [
+      for (final c in kSrsCategoryOrder)
+        if ((counts[c] ?? 0) > 0) c,
+    ];
+    // Two columns, filling left-to-right then down.
+    return Column(
+      children: [
+        for (var i = 0; i < entries.length; i += 2)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(
+              children: [
+                Expanded(child: _LegendStat(category: entries[i], count: counts[entries[i]]!)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: i + 1 < entries.length
+                      ? _LegendStat(
+                          category: entries[i + 1],
+                          count: counts[entries[i + 1]]!)
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _LegendStat extends StatelessWidget {
+  const _LegendStat({required this.category, required this.count});
+  final SrsCategory category;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        Container(
+          height: 10,
+          width: 10,
+          decoration: BoxDecoration(
+            color: srsCategoryColor(category),
+            shape: BoxShape.circle,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(srsCategoryLabel(category),
+            style: theme.textTheme.bodyMedium
+                ?.copyWith(color: theme.colorScheme.onSurface)),
+        const Spacer(),
+        Text('$count',
+            style: theme.textTheme.bodyMedium
+                ?.copyWith(fontWeight: FontWeight.w800)),
+      ],
+    );
+  }
+}
+
+/// The current week's review counts as a small bar chart.
+class _ThisWeekCard extends ConsumerWidget {
+  const _ThisWeekCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final week = ref.watch(weekActivityProvider);
+    final peak = week.peak;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('THIS WEEK',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.2,
+                    )),
+                Text('${week.total} reviews',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                        color: AppTheme.brand, fontWeight: FontWeight.w700)),
+              ],
+            ),
+            const SizedBox(height: 18),
+            SizedBox(
+              height: 92,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (final day in week.days)
+                    Expanded(child: _WeekBar(day: day, peak: peak)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _WeekBar extends StatelessWidget {
+  const _WeekBar({required this.day, required this.peak});
+  final DayActivity day;
+  final int peak;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = day.isToday
+        ? AppTheme.brand
+        : AppTheme.brand.withValues(alpha: 0.28);
+    // Bar fills the 0..70px track proportionally; floor of 6px so empty days
+    // still read as a tick.
+    final fraction = peak == 0 ? 0.0 : day.reviews / peak;
+    final barHeight = 6 + fraction * 64;
+
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        Container(
+          height: barHeight,
+          margin: const EdgeInsets.symmetric(horizontal: 5),
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(7),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(day.initial,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: day.isToday
+                  ? AppTheme.brand
+                  : theme.colorScheme.onSurfaceVariant,
+              fontWeight: day.isToday ? FontWeight.w800 : FontWeight.w600,
+            )),
+      ],
     );
   }
 }
@@ -409,7 +699,7 @@ class _PaywallBanner extends StatelessWidget {
                   color: AppTheme.brand.withValues(alpha: 0.18),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(Icons.lock_outline_rounded,
+                child: const Icon(Icons.workspace_premium_rounded,
                     color: AppTheme.brand),
               ),
               const SizedBox(width: 14),
@@ -417,11 +707,12 @@ class _PaywallBanner extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Unlock level 4 and beyond',
+                    Text('Unlock Level ${kFreeMaxLevel + 1} and beyond',
                         style: theme.textTheme.titleSmall
                             ?.copyWith(fontWeight: FontWeight.w700)),
                     const SizedBox(height: 2),
-                    Text('Levels 1–3 are free. Subscribe to continue.',
+                    Text('Levels 1–$kFreeMaxLevel are free. '
+                        'Subscribe to continue.',
                         style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant)),
                   ],

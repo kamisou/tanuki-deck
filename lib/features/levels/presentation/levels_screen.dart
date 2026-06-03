@@ -1,0 +1,354 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/theme/app_theme.dart';
+import '../../../presentation/components/subject_widgets.dart';
+import '../../lessons/application/lesson_providers.dart';
+import '../../progress/application/progress_controller.dart';
+import '../../progress/domain/review_state.dart';
+import '../../subjects/application/subject_providers.dart';
+import '../../subjects/domain/subject.dart';
+import '../application/level_providers.dart';
+
+/// The "Levels" tab: every level in the catalogue, the current one expanded into
+/// its kanji & vocabulary grid (coloured by SRS stage), the rest summarised as
+/// locked / completed / Tanuki Pro cards.
+class LevelsTab extends ConsumerWidget {
+  const LevelsTab({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final catalogue = ref.watch(allSubjectsProvider);
+    final summaries = ref.watch(levelSummariesProvider);
+    final currentLevel = ref.watch(unlockedLevelProvider);
+    final progress =
+        ref.watch(progressControllerProvider).valueOrNull ?? const {};
+
+    if (catalogue.isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    final standard = summaries.where((s) => !s.isPro).toList();
+    final pro = summaries.where((s) => s.isPro).toList();
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
+      children: [
+        Text('Levels',
+            style: theme.textTheme.headlineLarge
+                ?.copyWith(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 20),
+        for (final summary in standard) ...[
+          summary.isCurrent
+              ? _CurrentLevelCard(summary: summary, progress: progress)
+              : _CompactLevelCard(summary: summary, currentLevel: currentLevel),
+          const SizedBox(height: 14),
+        ],
+        if (pro.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 12),
+            child: Text('TANUKI PRO',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.4,
+                )),
+          ),
+          for (final summary in pro) ...[
+            _CompactLevelCard(summary: summary, currentLevel: currentLevel),
+            const SizedBox(height: 14),
+          ],
+        ],
+      ],
+    );
+  }
+}
+
+/// The expanded card for the level the learner is working through.
+class _CurrentLevelCard extends StatelessWidget {
+  const _CurrentLevelCard({required this.summary, required this.progress});
+
+  final LevelSummary summary;
+  final Map<int, ReviewState> progress;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _LevelBadge(level: summary.level, color: AppTheme.brand),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text('Level ${summary.level}',
+                              style: theme.textTheme.titleLarge
+                                  ?.copyWith(fontWeight: FontWeight.w800)),
+                          const SizedBox(width: 10),
+                          const _Tag(
+                            label: 'CURRENT',
+                            color: FeedbackColors.correct,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${summary.guruedKanji} of ${summary.totalKanji} '
+                        'kanji at Guru',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(99),
+              child: LinearProgressIndicator(
+                value: summary.totalKanji == 0
+                    ? 0
+                    : summary.guruedKanji / summary.totalKanji,
+                minHeight: 8,
+                backgroundColor: theme.colorScheme.surfaceContainerHigh,
+                color: AppTheme.brand,
+              ),
+            ),
+            if (summary.kanji.isNotEmpty) ...[
+              const SizedBox(height: 22),
+              _GridSection(
+                title: 'KANJI',
+                count: summary.kanji.length,
+                subjects: summary.kanji,
+                progress: progress,
+              ),
+            ],
+            if (summary.vocabulary.isNotEmpty) ...[
+              const SizedBox(height: 20),
+              _GridSection(
+                title: 'VOCABULARY',
+                count: summary.vocabulary.length,
+                subjects: summary.vocabulary,
+                progress: progress,
+              ),
+            ],
+            const SizedBox(height: 20),
+            const Divider(),
+            const SizedBox(height: 14),
+            const SrsLegend(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GridSection extends StatelessWidget {
+  const _GridSection({
+    required this.title,
+    required this.count,
+    required this.subjects,
+    required this.progress,
+  });
+
+  final String title;
+  final int count;
+  final List<Subject> subjects;
+  final Map<int, ReviewState> progress;
+
+  bool _locked(Subject s) {
+    if (progress.containsKey(s.id)) return false;
+    // A vocab word is locked until all of its component kanji are learned.
+    return !s.componentSubjectIds.every(progress.containsKey);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(title,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.4,
+                )),
+            Text('$count',
+                style: theme.textTheme.labelMedium
+                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          ],
+        ),
+        const SizedBox(height: 12),
+        GridView.count(
+          crossAxisCount: 6,
+          mainAxisSpacing: 8,
+          crossAxisSpacing: 8,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          children: [
+            for (final s in subjects)
+              SubjectTile(
+                subject: s,
+                category: progress[s.id]?.stage.category,
+                locked: _locked(s),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// A one-line summary card for a non-current level: completed, locked, or Pro.
+class _CompactLevelCard extends StatelessWidget {
+  const _CompactLevelCard({required this.summary, required this.currentLevel});
+
+  final LevelSummary summary;
+  final int currentLevel;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final completed = summary.unlocked && !summary.isCurrent;
+
+    final (IconData icon, Color iconColor, String subtitle) = switch (summary) {
+      _ when summary.isPro => (
+          Icons.workspace_premium_rounded,
+          AppTheme.brand,
+          'Tanuki Pro · unlock every level of kanji & vocab',
+        ),
+      _ when completed => (
+          Icons.check_circle_rounded,
+          FeedbackColors.correct,
+          'Completed · all ${summary.totalKanji} kanji at Guru',
+        ),
+      _ when summary.level == currentLevel + 1 => (
+          Icons.lock_outline_rounded,
+          theme.colorScheme.onSurfaceVariant,
+          'Guru all Level $currentLevel kanji to unlock',
+        ),
+      _ => (
+          Icons.lock_outline_rounded,
+          theme.colorScheme.onSurfaceVariant,
+          'Complete the previous level',
+        ),
+    };
+
+    final card = Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Container(
+              height: 56,
+              width: 56,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: iconColor.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Icon(icon, color: iconColor),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Level ${summary.level}',
+                      style: theme.textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 2),
+                  Text(subtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                          height: 1.3)),
+                ],
+              ),
+            ),
+            if (summary.isPro) ...[
+              const SizedBox(width: 10),
+              const _Tag(label: 'PRO', color: AppTheme.brand),
+            ],
+          ],
+        ),
+      ),
+    );
+
+    if (!summary.isPro) return card;
+    return InkWell(
+      borderRadius: BorderRadius.circular(22),
+      onTap: () => context.push('/paywall'),
+      child: card,
+    );
+  }
+}
+
+class _LevelBadge extends StatelessWidget {
+  const _LevelBadge({required this.level, required this.color});
+  final int level;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 52,
+      width: 52,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        gradient: colorGradient(color),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Text('$level',
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+          )),
+    );
+  }
+}
+
+/// Small pill tag (CURRENT / PRO).
+class _Tag extends StatelessWidget {
+  const _Tag({required this.label, required this.color});
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: color,
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.6,
+        ),
+      ),
+    );
+  }
+}

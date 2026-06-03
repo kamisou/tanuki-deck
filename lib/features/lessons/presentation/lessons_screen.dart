@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_theme.dart';
-import '../../../presentation/components/subject_widgets.dart';
 import '../../subjects/domain/subject.dart';
 import '../application/lesson_session_controller.dart';
 
@@ -23,149 +22,269 @@ class LessonsScreen extends ConsumerWidget {
     }
 
     final subject = session.current;
-    final accent = levelColor(subject.level);
-    final progress = (session.index + 1) / session.batch.length;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('Lesson ${session.index + 1} of ${session.batch.length}'),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(3),
-          child: LinearProgressIndicator(
-            value: progress,
-            minHeight: 3,
-            color: accent,
-            backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
-          ),
-        ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-        children: [
-          CharacterBanner(subject: subject),
-          const SizedBox(height: 20),
-          _LessonDetails(subject: subject),
-        ],
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-          child: Row(
-            spacing: 16,
-            children: [
-              if (session.index > 0) ...[
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: controller.previous,
-                    child: const Text('Back'),
-                  ),
-                ),
-              ],
-              Expanded(
-                child: FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: accent),
-                  onPressed: () async {
-                    if (!session.isLast) {
-                      controller.next();
-                      return;
-                    }
-                    final messenger = ScaffoldMessenger.of(context);
-                    try {
-                      await controller.commit();
-                    } catch (_) {
-                      // The remote write failed; commit() leaves the batch
-                      // uncommitted so tapping Finish again retries it.
-                      messenger.showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                              "Couldn't save your lessons. Check your "
-                              'connection and tap Finish again.'),
-                        ),
-                      );
-                      return;
-                    }
-                    if (!context.mounted) return;
-                    messenger.showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                            'Lessons added! They\'ll appear in reviews soon.'),
-                      ),
-                    );
-                    context.pop();
-                  },
-                  child: Text(session.isLast ? 'Finish' : 'Next'),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _LessonDetails extends StatelessWidget {
-  const _LessonDetails({required this.subject});
-  final Subject subject;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
+      body: SafeArea(
+        child: Column(
           children: [
-            SubjectTypeBadge(type: subject.type),
+            _LessonTopBar(
+              index: session.index,
+              total: session.batch.length,
+              onClose: () => context.pop(),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
+                children: [
+                  Text(
+                    subject.type == SubjectType.kanji
+                        ? 'NEW KANJI'
+                        : 'NEW VOCABULARY',
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                          color: AppTheme.brand,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.4,
+                        ),
+                  ),
+                  const SizedBox(height: 12),
+                  _LessonCard(subject: subject),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+              child: Row(
+                spacing: 16,
+                children: [
+                  if (session.index > 0)
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: controller.previous,
+                        child: const Text('Back'),
+                      ),
+                    ),
+                  Expanded(
+                    flex: session.index > 0 ? 2 : 1,
+                    child: FilledButton(
+                      onPressed: () => _onPrimary(context, session, controller),
+                      child: Text(session.isLast ? 'Finish' : 'Next'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
-        const SizedBox(height: 16),
-        _Section(
-          title: 'Meaning',
-          accent: levelColor(subject.level),
-          child: Text(subject.meanings.join(', '),
-              style: Theme.of(context).textTheme.headlineSmall),
-        ),
-        if (subject.quizzesReading) ...[
-          const SizedBox(height: 8),
-          _Section(
-            title: 'Reading',
-            accent: levelColor(subject.level),
-            child: Text(subject.readings.join('、'),
-                style: Theme.of(context)
-                    .textTheme
-                    .headlineSmall
-                    ?.copyWith(fontWeight: FontWeight.w600)),
-          ),
-        ],
-      ],
+      ),
     );
+  }
+
+  Future<void> _onPrimary(
+    BuildContext context,
+    LessonSessionState session,
+    LessonSessionController controller,
+  ) async {
+    if (!session.isLast) {
+      controller.next();
+      return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await controller.commit();
+    } catch (_) {
+      // The remote write failed; commit() leaves the batch uncommitted so
+      // tapping Finish again retries it.
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text("Couldn't save your lessons. Check your "
+              'connection and tap Finish again.'),
+        ),
+      );
+      return;
+    }
+    if (!context.mounted) return;
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text('Lessons added! They\'ll appear in reviews soon.'),
+      ),
+    );
+    context.pop();
   }
 }
 
-class _Section extends StatelessWidget {
-  const _Section(
-      {required this.title, required this.child, required this.accent});
-  final String title;
-  final Widget child;
-  final Color accent;
+/// Close button + segmented progress + "i/n" counter.
+class _LessonTopBar extends StatelessWidget {
+  const _LessonTopBar({
+    required this.index,
+    required this.total,
+    required this.onClose,
+  });
+
+  final int index;
+  final int total;
+  final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.fromLTRB(16, 12, 20, 4),
+      child: Row(
         children: [
-          Text(title.toUpperCase(),
-              style: theme.textTheme.labelSmall?.copyWith(
-                  color: accent,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.4)),
-          const SizedBox(height: 6),
-          child,
+          _CloseButton(onTap: onClose),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Row(
+              children: [
+                for (var i = 0; i < total; i++) ...[
+                  if (i > 0) const SizedBox(width: 6),
+                  Expanded(
+                    child: Container(
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: i <= index
+                            ? AppTheme.brand
+                            : theme.colorScheme.surfaceContainerHigh,
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 14),
+          Text('${index + 1}/$total',
+              style: theme.textTheme.titleSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w700,
+              )),
         ],
       ),
     );
+  }
+}
+
+class _CloseButton extends StatelessWidget {
+  const _CloseButton({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.surfaceContainerHigh,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: const SizedBox(
+          height: 44,
+          width: 44,
+          child: Icon(Icons.close_rounded, size: 22),
+        ),
+      ),
+    );
+  }
+}
+
+/// The teaching card: a character panel atop the meaning (and reading) detail.
+class _LessonCard extends StatelessWidget {
+  const _LessonCard({required this.subject});
+  final Subject subject;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final panelColor = Color.alphaBlend(
+      AppTheme.brand.withValues(alpha: 0.16),
+      theme.colorScheme.surfaceContainerHigh,
+    );
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          Container(
+            height: 200,
+            width: double.infinity,
+            color: panelColor,
+            alignment: Alignment.center,
+            child: FittedBox(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Text(
+                  subject.characters,
+                  style: japaneseTextStyle(
+                    color: Colors.white,
+                    fontSize: 96,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(22),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const _DetailLabel('MEANING'),
+                const SizedBox(height: 6),
+                Text(subject.meanings.join(', '),
+                    style: theme.textTheme.headlineSmall
+                        ?.copyWith(fontWeight: FontWeight.w800)),
+                if (subject.quizzesReading) ...[
+                  const SizedBox(height: 18),
+                  const _DetailLabel('READING'),
+                  const SizedBox(height: 6),
+                  Text(subject.readings.join('、'),
+                      style: japaneseTextStyle(
+                        color: theme.colorScheme.onSurface,
+                        fontSize: 26,
+                        fontWeight: FontWeight.w600,
+                      )),
+                ],
+                const SizedBox(height: 18),
+                const Divider(),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Icon(Icons.adjust_rounded,
+                        size: 18, color: theme.colorScheme.onSurfaceVariant),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        subject.quizzesReading
+                            ? 'You\'ll be quizzed on meaning and reading.'
+                            : 'You\'ll be quizzed on meaning.',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DetailLabel extends StatelessWidget {
+  const _DetailLabel(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Text(text,
+        style: theme.textTheme.labelMedium?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 1.4,
+        ));
   }
 }

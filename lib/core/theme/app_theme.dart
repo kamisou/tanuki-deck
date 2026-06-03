@@ -1,20 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../srs/srs_stage.dart';
+
 /// Central app theming.
 ///
 /// The design language is intentionally dark, layered and card-based — closer
-/// to an Apple aesthetic than stock Material. A single warm **red** is the
-/// brand accent used for generic highlights and primary actions, while each
-/// learning **level** carries its own signature colour (see [levelColor]) so
-/// progress reads as colour throughout the app.
+/// to an Apple aesthetic than stock Material. A single warm **copper** — the
+/// Tanuki's own colour — is the brand accent used for primary actions and
+/// generic highlights, while spaced-repetition **stages** each carry a
+/// signature colour (see [srsCategoryColor]) so progress reads as colour
+/// throughout the app.
 class AppTheme {
   const AppTheme._();
 
-  /// Brand accent — a warm, slightly desaturated red used for primary actions
-  /// and generic highlights that aren't tied to a specific level.
-  static const Color brand = Color(0xFFFF453A);
-  static const Color brandPressed = Color(0xFFE03A30);
+  /// Brand accent — the warm copper of the Tanuki mascot, used for primary
+  /// actions, the hero card and generic highlights.
+  static const Color brand = Color(0xFFCC7A4F);
+  static const Color brandPressed = Color(0xFFB86A42);
+
+  /// The Tanuki's dark fur tone — used for brand chips on copper surfaces.
+  static const Color brandInk = Color(0xFF2A211B);
 
   // Layered near-black surfaces, lightest-on-darkest. Cards sit a step above
   // the scaffold; nested chrome a step above that.
@@ -32,8 +38,8 @@ class AppTheme {
     const scheme = ColorScheme.dark(
       primary: brand,
       onPrimary: Colors.white,
-      primaryContainer: Color(0xFF3A1716),
-      onPrimaryContainer: Color(0xFFFFD9D6),
+      primaryContainer: Color(0xFF3A2618),
+      onPrimaryContainer: Color(0xFFFAE2D1),
       secondary: Color(0xFF7C73F0),
       onSecondary: Colors.white,
       tertiary: Color(0xFF34C9A3),
@@ -148,23 +154,46 @@ class AppTheme {
   }
 
   static TextTheme _textTheme(TextTheme base) {
-    final inter = GoogleFonts.interTextTheme(base);
+    // Hanken Grotesk is the UI typeface from the design mocks. CJK learning
+    // glyphs fall back to [japaneseTextStyle] (Zen Kaku Gothic New).
+    final hanken = GoogleFonts.hankenGroteskTextTheme(base);
     // Tighten tracking on large, bold type for a crisp, modern feel.
-    return inter.copyWith(
-      displayLarge: inter.displayLarge
-          ?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -1.0),
-      displayMedium: inter.displayMedium
-          ?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.8),
-      headlineLarge: inter.headlineLarge
-          ?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.6),
-      headlineMedium: inter.headlineMedium
-          ?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.5),
-      headlineSmall: inter.headlineSmall
+    return hanken.copyWith(
+      displayLarge: hanken.displayLarge
+          ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -1.0),
+      displayMedium: hanken.displayMedium
+          ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.8),
+      displaySmall: hanken.displaySmall
+          ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.6),
+      headlineLarge: hanken.headlineLarge
+          ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.6),
+      headlineMedium: hanken.headlineMedium
+          ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.5),
+      headlineSmall: hanken.headlineSmall
           ?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.4),
-      titleLarge: inter.titleLarge
-          ?.copyWith(fontWeight: FontWeight.w600, letterSpacing: -0.3),
+      titleLarge: hanken.titleLarge
+          ?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.3),
     );
   }
+}
+
+/// The typeface for displayed Japanese characters — Zen Kaku Gothic New, the
+/// CJK face from the design mocks. Use for kanji / vocabulary glyphs so they
+/// render with consistent, rounded strokes regardless of the platform font.
+TextStyle japaneseTextStyle({
+  required double fontSize,
+  Color? color,
+  FontWeight fontWeight = FontWeight.w500,
+  double height = 1,
+  List<Shadow>? shadows,
+}) {
+  return GoogleFonts.zenKakuGothicNew(
+    fontSize: fontSize,
+    color: color,
+    fontWeight: fontWeight,
+    height: height,
+    shadows: shadows,
+  );
 }
 
 /// Per-level signature colours. Levels cycle through a curated, modern palette
@@ -203,6 +232,35 @@ LinearGradient colorGradient(Color c) {
     ],
   );
 }
+
+/// Signature colours for each spaced-repetition stage grouping. These are the
+/// colours learners come to read as "how well do I know this" — used on the
+/// Levels grid tiles, the collection breakdown bar and review cards.
+Color srsCategoryColor(SrsCategory category) => switch (category) {
+      SrsCategory.apprentice => const Color(0xFF35C46B), // green
+      SrsCategory.guru => const Color(0xFF3B9DFF), // blue
+      SrsCategory.master => const Color(0xFFA063F0), // purple
+      SrsCategory.enlightened => const Color(0xFFF2A93B), // amber
+      SrsCategory.burned => const Color(0xFFFF5A4F), // red
+    };
+
+/// Human label for an SRS category (used by legends).
+String srsCategoryLabel(SrsCategory category) => switch (category) {
+      SrsCategory.apprentice => 'Apprentice',
+      SrsCategory.guru => 'Guru',
+      SrsCategory.master => 'Master',
+      SrsCategory.enlightened => 'Enlightened',
+      SrsCategory.burned => 'Burned',
+    };
+
+/// The categories in progression order, for legends and stacked bars.
+const List<SrsCategory> kSrsCategoryOrder = [
+  SrsCategory.apprentice,
+  SrsCategory.guru,
+  SrsCategory.master,
+  SrsCategory.enlightened,
+  SrsCategory.burned,
+];
 
 /// Refined success/error accents for review feedback.
 class FeedbackColors {
