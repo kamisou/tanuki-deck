@@ -20,6 +20,7 @@ import 'package:japanese_learning_app/features/subjects/domain/subject.dart';
 import 'package:japanese_learning_app/features/subscription/application/subscription_providers.dart';
 import 'package:japanese_learning_app/features/subscription/domain/subscription.dart';
 import 'package:mockito/mockito.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../widget_test.mocks.dart';
 
@@ -109,6 +110,12 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
   });
 
+  setUp(() {
+    // The profile screen reads SRS settings from SharedPreferences; back it
+    // with an in-memory store so the test stays offline.
+    SharedPreferences.setMockInitialValues({});
+  });
+
   testWidgets('Delete account confirm calls the service then signs out',
       (tester) async {
     final catalogue = MockSubjectDataSource();
@@ -141,8 +148,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Open the account menu and choose Delete account.
-    await tester.tap(find.byIcon(Icons.more_vert_rounded));
+    // Open the profile screen and choose Delete account (it sits below all the
+    // cards, so scroll it into view first).
+    await tester.tap(find.byIcon(Icons.account_circle_outlined));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Delete account'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete account'));
     await tester.pumpAndSettle();
@@ -192,7 +202,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.more_vert_rounded));
+    await tester.tap(find.byIcon(Icons.account_circle_outlined));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Delete account'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete account'));
     await tester.pumpAndSettle();

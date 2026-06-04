@@ -12,8 +12,6 @@ import '../../../presentation/components/error_retry_view.dart';
 import '../../activity/application/activity_controller.dart';
 import '../../activity/application/activity_providers.dart';
 import '../../activity/domain/activity_stats.dart';
-import '../../auth/application/account_deletion_service.dart';
-import '../../auth/application/auth_providers.dart';
 import '../../lessons/application/lesson_providers.dart';
 import '../../levels/application/level_providers.dart';
 import '../../progress/application/progress_controller.dart';
@@ -156,7 +154,12 @@ class _Header extends ConsumerWidget {
                 ?.copyWith(fontWeight: FontWeight.w800)),
         const Spacer(),
         _StreakChip(streak: streak),
-        _AccountMenu(),
+        IconButton(
+          icon: Icon(Icons.account_circle_outlined,
+              color: theme.colorScheme.onSurfaceVariant),
+          tooltip: AppLocalizations.of(context)!.profileTitle,
+          onPressed: () => context.push('/profile'),
+        ),
       ],
     );
   }
@@ -189,78 +192,6 @@ class _StreakChip extends StatelessWidget {
         ],
       ),
     );
-  }
-}
-
-class _AccountMenu extends ConsumerWidget {
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context)!;
-    return PopupMenuButton<String>(
-      icon: Icon(Icons.more_vert_rounded,
-          color: theme.colorScheme.onSurfaceVariant),
-      onSelected: (value) {
-        switch (value) {
-          case 'paywall':
-            context.push('/paywall');
-          case 'signout':
-            ref.read(authControllerProvider.notifier).signOut();
-          case 'delete':
-            _confirmDelete(context, ref);
-        }
-      },
-      itemBuilder: (context) => [
-        const PopupMenuItem(value: 'paywall', child: Text('Tanuki Pro')),
-        PopupMenuItem(value: 'signout', child: Text(l10n.accountSignOut)),
-        PopupMenuItem(
-          value: 'delete',
-          child: Text(
-            l10n.accountDeleteAccount,
-            style: TextStyle(color: theme.colorScheme.error),
-          ),
-        ),
-      ],
-    );
-  }
-
-  /// Confirms then performs account deletion. Warns that progress is erased
-  /// permanently and that an active Play subscription must be cancelled
-  /// separately (deletion is not a refund). On success, signs out — the router
-  /// then redirects to sign-in.
-  Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
-    final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context)!;
-    final messenger = ScaffoldMessenger.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.deleteAccountTitle),
-        content: Text(l10n.deleteAccountBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.commonCancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: TextButton.styleFrom(foregroundColor: theme.colorScheme.error),
-            child: Text(l10n.commonDelete),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed != true) return;
-
-    try {
-      await ref.read(accountDeletionServiceProvider).deleteAccount();
-      await ref.read(authControllerProvider.notifier).signOut();
-    } catch (_) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.deleteAccountFailed)),
-      );
-    }
   }
 }
 

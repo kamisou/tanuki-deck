@@ -312,6 +312,51 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get profileTitle => 'Profile';
+
+  @override
+  String get profileAccountSection => 'ACCOUNT';
+
+  @override
+  String get profileTanukiPro => 'Tanuki Pro';
+
+  @override
+  String get profileTanukiProSubtitle => 'Unlock every level';
+
+  @override
+  String get profileReviewSettingsSection => 'REVIEW SETTINGS';
+
+  @override
+  String get profileReviewSpeed => 'Review speed';
+
+  @override
+  String profileReviewSpeedValue(int percent) {
+    return '$percent% of default intervals';
+  }
+
+  @override
+  String get profileReviewSpeedHint =>
+      'Lower reviews items more often; higher spaces them out.';
+
+  @override
+  String get profileLapsePenalty => 'Lapse penalty';
+
+  @override
+  String profileLapsePenaltyValue(int factor) {
+    return '$factor× stage drop at Guru+';
+  }
+
+  @override
+  String get profileLapsePenaltyHint =>
+      'How far an item falls back when you answer it wrong at Guru or above.';
+
+  @override
+  String get profileResetDefaults => 'Reset to defaults';
+
+  @override
+  String get profileResetDone => 'Review settings reset to defaults.';
+
+  @override
   String get srsApprentice => 'Apprentice';
 
   @override

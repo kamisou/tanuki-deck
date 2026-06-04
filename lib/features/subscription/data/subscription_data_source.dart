@@ -1,29 +1,30 @@
 import '../domain/subscription.dart';
 
-/// Source of the learner's subscription status and the purchase flow.
+/// Source of the purchasable plans and the purchase/restore flow.
 ///
-/// STUB SEAM: [StubSubscriptionDataSource] keeps state in memory and "purchases"
-/// instantly. The real implementation will combine a store SDK (RevenueCat /
-/// StoreKit / Play Billing) with entitlement verified in Firebase.
+/// Its job is to drive the store and hand back a [StoreReceipt] — the *proof* of
+/// purchase. It does not decide entitlement: that is verified server-side from
+/// the receipt by an [EntitlementVerifier].
+///
+/// STUB SEAM: [StubSubscriptionDataSource] keeps no store connection and
+/// "purchases" instantly, returning a fake receipt. The real implementation
+/// ([StoreSubscriptionDataSource]) talks to a store SDK (Play Billing / StoreKit
+/// via `in_app_purchase`).
 abstract interface class SubscriptionDataSource {
-  Future<SubscriptionStatus> current();
-
   /// The purchasable plans with their store-supplied localized prices. Used to
   /// render the paywall; never hardcode prices in the UI.
   Future<List<SubscriptionOffer>> offers();
 
-  /// Starts (and, in the stub, immediately completes) a purchase.
-  Future<SubscriptionStatus> purchase(SubscriptionPlan plan);
+  /// Drives the store purchase flow and returns the [StoreReceipt] to verify
+  /// server-side, or null if the user cancelled or nothing was purchased.
+  Future<StoreReceipt?> purchase(SubscriptionPlan plan);
 
-  Future<SubscriptionStatus> restore();
+  /// Restores prior purchases, returning the [StoreReceipt] to re-verify, or
+  /// null if there was nothing to restore.
+  Future<StoreReceipt?> restore();
 }
 
 class StubSubscriptionDataSource implements SubscriptionDataSource {
-  SubscriptionStatus _status = const SubscriptionStatus.free();
-
-  @override
-  Future<SubscriptionStatus> current() async => _status;
-
   /// Placeholder prices so the paywall renders during development before the
   /// products exist in the Play Console. The real prices come from the store
   /// via [StoreSubscriptionDataSource.offers].
@@ -43,19 +44,20 @@ class StubSubscriptionDataSource implements SubscriptionDataSource {
         ),
       ];
 
+  /// Returns a fake receipt instantly so the verify flow runs end-to-end; the
+  /// [StubEntitlementVerifier] grants entitlement from it.
   @override
-  Future<SubscriptionStatus> purchase(SubscriptionPlan plan) async {
-    _status = SubscriptionStatus(
+  Future<StoreReceipt?> purchase(SubscriptionPlan plan) async {
+    if (plan == SubscriptionPlan.none) return null;
+    return StoreReceipt(
       plan: plan,
-      expiresAt: switch (plan) {
-        SubscriptionPlan.monthly => DateTime.now().add(const Duration(days: 30)),
-        SubscriptionPlan.yearly => DateTime.now().add(const Duration(days: 365)),
-        SubscriptionPlan.none => null,
-      },
+      productId: 'stub_premium',
+      token: 'stub-token-${plan.name}',
     );
-    return _status;
   }
 
+  /// Nothing to restore without a real store connection; entitlement is read
+  /// back from the verifier instead.
   @override
-  Future<SubscriptionStatus> restore() async => _status;
+  Future<StoreReceipt?> restore() async => null;
 }

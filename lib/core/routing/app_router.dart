@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/presentation/sign_in_screen.dart';
 import '../../features/dashboard/presentation/home_shell.dart';
 import '../../features/lessons/presentation/lessons_screen.dart';
+import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/reviews/presentation/reviews_screen.dart';
 import '../../features/subscription/presentation/paywall_screen.dart';
 import '../firebase/firebase_providers.dart';
@@ -69,6 +70,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/paywall',
         builder: (context, state) => const PaywallScreen(),
+      ),
+      GoRoute(
+        path: '/profile',
+        builder: (context, state) => const ProfileScreen(),
       ),
     ],
   );

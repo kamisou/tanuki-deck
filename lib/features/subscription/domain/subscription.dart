@@ -36,6 +36,34 @@ class SubscriptionOffer extends Equatable {
   List<Object?> get props => [plan, price, rawPrice, currencyCode];
 }
 
+/// The store's proof of a completed purchase or restore: what was bought plus
+/// the opaque purchase token (Android / Play Billing) or receipt (iOS /
+/// StoreKit) that a trusted backend replays against the store to confirm the
+/// purchase is genuine. It carries no entitlement decision itself — it is the
+/// *input* to server-side verification, not its result.
+class StoreReceipt extends Equatable {
+  const StoreReceipt({
+    required this.plan,
+    required this.productId,
+    required this.token,
+  });
+
+  /// The plan the receipt is for. On a fresh purchase this is the exact base
+  /// plan bought; on a restore it may be the product's first plan (the store
+  /// only reports the product id) — the authoritative plan comes back from
+  /// verification.
+  final SubscriptionPlan plan;
+
+  /// The store product id the purchase belongs to.
+  final String productId;
+
+  /// The opaque purchase token / receipt data the backend validates.
+  final String token;
+
+  @override
+  List<Object?> get props => [plan, productId, token];
+}
+
 class SubscriptionStatus extends Equatable {
   const SubscriptionStatus({
     required this.plan,

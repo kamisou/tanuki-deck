@@ -80,7 +80,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String dashboardToLevel(int level) {
-    return 'Para o nível $level';
+    return 'Nível $level';
   }
 
   @override
@@ -313,6 +313,51 @@ class AppLocalizationsPt extends AppLocalizations {
   String signInFailed(String error) {
     return 'Falha ao entrar: $error';
   }
+
+  @override
+  String get profileTitle => 'Perfil';
+
+  @override
+  String get profileAccountSection => 'CONTA';
+
+  @override
+  String get profileTanukiPro => 'Tanuki Pro';
+
+  @override
+  String get profileTanukiProSubtitle => 'Desbloqueie todos os níveis';
+
+  @override
+  String get profileReviewSettingsSection => 'AJUSTES DE REVISÃO';
+
+  @override
+  String get profileReviewSpeed => 'Velocidade de revisão';
+
+  @override
+  String profileReviewSpeedValue(int percent) {
+    return '$percent% dos intervalos padrão';
+  }
+
+  @override
+  String get profileReviewSpeedHint =>
+      'Menor revisa os itens com mais frequência; maior os espaça.';
+
+  @override
+  String get profileLapsePenalty => 'Penalidade por erro';
+
+  @override
+  String profileLapsePenaltyValue(int factor) {
+    return 'queda de $factor× estágios no Guru+';
+  }
+
+  @override
+  String get profileLapsePenaltyHint =>
+      'O quanto um item regride ao ser errado no Guru ou acima.';
+
+  @override
+  String get profileResetDefaults => 'Restaurar padrões';
+
+  @override
+  String get profileResetDone => 'Ajustes de revisão restaurados ao padrão.';
 
   @override
   String get srsApprentice => 'Aprendiz';

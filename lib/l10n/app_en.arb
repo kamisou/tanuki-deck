@@ -152,6 +152,26 @@
     "placeholders": { "error": { "type": "String" } }
   },
 
+  "profileTitle": "Profile",
+  "profileAccountSection": "ACCOUNT",
+  "profileTanukiPro": "Tanuki Pro",
+  "profileTanukiProSubtitle": "Unlock every level",
+  "profileReviewSettingsSection": "REVIEW SETTINGS",
+  "profileReviewSpeed": "Review speed",
+  "profileReviewSpeedValue": "{percent}% of default intervals",
+  "@profileReviewSpeedValue": {
+    "placeholders": { "percent": { "type": "int" } }
+  },
+  "profileReviewSpeedHint": "Lower reviews items more often; higher spaces them out.",
+  "profileLapsePenalty": "Lapse penalty",
+  "profileLapsePenaltyValue": "{factor}× stage drop at Guru+",
+  "@profileLapsePenaltyValue": {
+    "placeholders": { "factor": { "type": "int" } }
+  },
+  "profileLapsePenaltyHint": "How far an item falls back when you answer it wrong at Guru or above.",
+  "profileResetDefaults": "Reset to defaults",
+  "profileResetDone": "Review settings reset to defaults.",
+
   "srsApprentice": "Apprentice",
   "srsGuru": "Guru",
   "srsMaster": "Master",

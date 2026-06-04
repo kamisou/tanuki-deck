@@ -51,10 +51,9 @@ class SubscriptionException implements Exception {
 /// [purchase]/[restore] via a [Completer], so callers keep the simple
 /// request/response shape of [SubscriptionDataSource].
 ///
-/// Entitlement is currently derived from the purchase locally. Receipt
-/// validation and the authoritative expiry belong server-side (verify the
-/// purchase token / receipt against the store, persist entitlement in Firebase);
-/// until then [SubscriptionStatus.expiresAt] is left null for subscriptions.
+/// This class does not decide entitlement: it returns the [StoreReceipt] (the
+/// purchase token / receipt) for the caller to verify server-side against the
+/// store. The authoritative plan and expiry come back from that verification.
 class StoreSubscriptionDataSource implements SubscriptionDataSource {
   StoreSubscriptionDataSource(this._iap, {required this.planIds}) {
     _purchaseSubscription = _iap.purchaseStream.listen(
@@ -71,11 +70,11 @@ class StoreSubscriptionDataSource implements SubscriptionDataSource {
 
   late final StreamSubscription<List<PurchaseDetails>> _purchaseSubscription;
 
-  SubscriptionStatus _status = const SubscriptionStatus.free();
-
   /// Bridges the async [InAppPurchase.purchaseStream] back to the in-flight
-  /// [purchase]/[restore] call. Null when no request is awaiting an update.
-  Completer<SubscriptionStatus>? _pending;
+  /// [purchase]/[restore] call. Resolves with the [StoreReceipt] on success, or
+  /// null when the flow ends without a purchase (e.g. cancelled). Null itself
+  /// when no request is awaiting an update.
+  Completer<StoreReceipt?>? _pending;
 
   /// The plan whose purchase is in flight, so the resulting status names the
   /// exact base plan the user bought (the stream only carries the product id,
@@ -85,9 +84,6 @@ class StoreSubscriptionDataSource implements SubscriptionDataSource {
   /// The distinct product ids to query (monthly/yearly collapse to one).
   Set<String> get _productIds =>
       planIds.values.map((id) => id.productId).toSet();
-
-  @override
-  Future<SubscriptionStatus> current() async => _status;
 
   @override
   Future<List<SubscriptionOffer>> offers() async {
@@ -118,7 +114,7 @@ class StoreSubscriptionDataSource implements SubscriptionDataSource {
   }
 
   @override
-  Future<SubscriptionStatus> purchase(SubscriptionPlan plan) async {
+  Future<StoreReceipt?> purchase(SubscriptionPlan plan) async {
     if (!await _iap.isAvailable()) {
       throw const SubscriptionException('The store is not available.');
     }
@@ -147,7 +143,7 @@ class StoreSubscriptionDataSource implements SubscriptionDataSource {
   }
 
   @override
-  Future<SubscriptionStatus> restore() async {
+  Future<StoreReceipt?> restore() async {
     final completer = _arm(null);
     await _iap.restorePurchases();
     return completer.future.timeout(
@@ -155,7 +151,7 @@ class StoreSubscriptionDataSource implements SubscriptionDataSource {
       onTimeout: () {
         _pending = null;
         _pendingPlan = null;
-        return _status;
+        return null;
       },
     );
   }
@@ -192,11 +188,15 @@ class StoreSubscriptionDataSource implements SubscriptionDataSource {
           break;
         case PurchaseStatus.purchased:
         case PurchaseStatus.restored:
-          _status = _statusFor(_resolvePlan(purchase.productID));
+          final receipt = StoreReceipt(
+            plan: _resolvePlan(purchase.productID),
+            productId: purchase.productID,
+            token: purchase.verificationData.serverVerificationData,
+          );
           if (purchase.pendingCompletePurchase) {
             await _iap.completePurchase(purchase);
           }
-          _resolvePending(_status);
+          _resolvePending(receipt);
         case PurchaseStatus.error:
           _failPending(
             purchase.error ??
@@ -207,24 +207,24 @@ class StoreSubscriptionDataSource implements SubscriptionDataSource {
                 ),
           );
         case PurchaseStatus.canceled:
-          _resolvePending(_status);
+          _resolvePending(null);
       }
     }
   }
 
   /// Begins awaiting the next stream update, discarding any stale waiter.
-  Completer<SubscriptionStatus> _arm(SubscriptionPlan? plan) {
-    final completer = Completer<SubscriptionStatus>();
+  Completer<StoreReceipt?> _arm(SubscriptionPlan? plan) {
+    final completer = Completer<StoreReceipt?>();
     _pending = completer;
     _pendingPlan = plan;
     return completer;
   }
 
-  void _resolvePending(SubscriptionStatus status) {
+  void _resolvePending(StoreReceipt? receipt) {
     final pending = _pending;
     _pending = null;
     _pendingPlan = null;
-    if (pending != null && !pending.isCompleted) pending.complete(status);
+    if (pending != null && !pending.isCompleted) pending.complete(receipt);
   }
 
   void _failPending(Object error, [StackTrace? stackTrace]) {
@@ -253,10 +253,6 @@ class StoreSubscriptionDataSource implements SubscriptionDataSource {
       if (entry.value.productId == productId) return entry.key;
     }
     return SubscriptionPlan.none;
-  }
-
-  SubscriptionStatus _statusFor(SubscriptionPlan plan) {
-    return SubscriptionStatus(plan: plan);
   }
 
   String _describe(PlanStoreId id) =>

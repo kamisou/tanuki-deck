@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 
+import '../../progress/application/progress_providers.dart';
+import '../data/entitlement_verifier.dart';
 import '../data/store_subscription_data_source.dart';
 import '../data/subscription_data_source.dart';
 import '../domain/subscription.dart';
@@ -48,6 +50,16 @@ final subscriptionDataSourceProvider = Provider<SubscriptionDataSource>((ref) {
   return source;
 });
 
+/// Server-side verification of purchases and the authoritative entitlement.
+///
+/// Currently the in-memory [StubEntitlementVerifier]; swap for the backend-backed
+/// implementation (a Cloud Function that validates the receipt against the store
+/// and persists entitlement in Firebase) once it exists. Override in
+/// `ProviderScope` for tests.
+final entitlementVerifierProvider = Provider<EntitlementVerifier>(
+  (ref) => StubEntitlementVerifier(),
+);
+
 /// The purchasable plans with their store-supplied localized prices, keyed by
 /// plan for easy lookup in the paywall. Re-fetched when the data source changes
 /// (e.g. invalidated on retry).
@@ -62,19 +74,47 @@ final subscriptionOffersProvider =
 class SubscriptionController extends AsyncNotifier<SubscriptionStatus> {
   @override
   Future<SubscriptionStatus> build() {
-    // NOTE: entitlement is still derived client-side; the authoritative check
-    // belongs server-side (verify the receipt/purchase token and persist
-    // entitlement in Firebase) — see [StoreSubscriptionDataSource].
-    return ref.watch(subscriptionDataSourceProvider).restore();
+    // Entitlement is the verifier's call (the server of record), not the
+    // client's. On launch we read the signed-in user's entitlement from it;
+    // rebuilds when auth changes so the status follows the account.
+    final userId = ref.watch(currentUserIdProvider);
+    if (userId == null) return Future.value(const SubscriptionStatus.free());
+    return ref.watch(entitlementVerifierProvider).entitlementOf(userId);
   }
 
   SubscriptionDataSource get _source =>
       ref.read(subscriptionDataSourceProvider);
 
-  Future<SubscriptionStatus> purchase(SubscriptionPlan plan) =>
-      _run(() => _source.purchase(plan));
+  EntitlementVerifier get _verifier => ref.read(entitlementVerifierProvider);
 
-  Future<SubscriptionStatus> restore() => _run(_source.restore);
+  /// Drives a store purchase, then verifies the resulting receipt server-side
+  /// for the signed-in user — the verifier, not the store flow, decides the
+  /// entitlement. A cancelled purchase leaves the current entitlement intact.
+  Future<SubscriptionStatus> purchase(SubscriptionPlan plan) => _run(() async {
+        final userId = _requireUserId();
+        final receipt = await _source.purchase(plan);
+        if (receipt == null) return _verifier.entitlementOf(userId);
+        return _verifier.verify(userId: userId, receipt: receipt);
+      });
+
+  /// Restores prior purchases and re-verifies them; falls back to the user's
+  /// recorded entitlement when there is nothing to restore.
+  Future<SubscriptionStatus> restore() => _run(() async {
+        final userId = _requireUserId();
+        final receipt = await _source.restore();
+        if (receipt == null) return _verifier.entitlementOf(userId);
+        return _verifier.verify(userId: userId, receipt: receipt);
+      });
+
+  String _requireUserId() {
+    final userId = ref.read(currentUserIdProvider);
+    if (userId == null) {
+      throw const SubscriptionException(
+        'You must be signed in to manage your subscription.',
+      );
+    }
+    return userId;
+  }
 
   /// Runs a store action, surfacing progress as loading and the new status on
   /// success. On failure the previous status is restored (so gating and the

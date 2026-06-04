@@ -11,15 +11,16 @@ enum SrsStage {
   enlightened(7, 'Enlightened', Duration(days: 120)),
   burned(8, 'Burned', null);
 
-  const SrsStage(this.position, this.label, this.interval);
+  const SrsStage(this.position, this.label, this.defaultInterval);
 
   /// Ordinal position used for advancing/dropping between stages.
   final int position;
   final String label;
 
-  /// Time until the next review after *passing* a review at this stage.
-  /// Null for [burned] (no further reviews).
-  final Duration? interval;
+  /// The stock time until the next review after *passing* a review at this
+  /// stage, before any user [SrsConfig] scaling. Null for [burned] (no further
+  /// reviews). The engine reads scaled intervals via [SrsConfig.intervalFor].
+  final Duration? defaultInterval;
 
   /// Broad grouping used for unlock logic and dashboard summaries.
   SrsCategory get category => switch (this) {

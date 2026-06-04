@@ -608,6 +608,84 @@ abstract class AppLocalizations {
   /// **'Sign-in failed: {error}'**
   String signInFailed(String error);
 
+  /// No description provided for @profileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get profileTitle;
+
+  /// No description provided for @profileAccountSection.
+  ///
+  /// In en, this message translates to:
+  /// **'ACCOUNT'**
+  String get profileAccountSection;
+
+  /// No description provided for @profileTanukiPro.
+  ///
+  /// In en, this message translates to:
+  /// **'Tanuki Pro'**
+  String get profileTanukiPro;
+
+  /// No description provided for @profileTanukiProSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock every level'**
+  String get profileTanukiProSubtitle;
+
+  /// No description provided for @profileReviewSettingsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'REVIEW SETTINGS'**
+  String get profileReviewSettingsSection;
+
+  /// No description provided for @profileReviewSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Review speed'**
+  String get profileReviewSpeed;
+
+  /// No description provided for @profileReviewSpeedValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of default intervals'**
+  String profileReviewSpeedValue(int percent);
+
+  /// No description provided for @profileReviewSpeedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower reviews items more often; higher spaces them out.'**
+  String get profileReviewSpeedHint;
+
+  /// No description provided for @profileLapsePenalty.
+  ///
+  /// In en, this message translates to:
+  /// **'Lapse penalty'**
+  String get profileLapsePenalty;
+
+  /// No description provided for @profileLapsePenaltyValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{factor}× stage drop at Guru+'**
+  String profileLapsePenaltyValue(int factor);
+
+  /// No description provided for @profileLapsePenaltyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'How far an item falls back when you answer it wrong at Guru or above.'**
+  String get profileLapsePenaltyHint;
+
+  /// No description provided for @profileResetDefaults.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to defaults'**
+  String get profileResetDefaults;
+
+  /// No description provided for @profileResetDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Review settings reset to defaults.'**
+  String get profileResetDone;
+
   /// No description provided for @srsApprentice.
   ///
   /// In en, this message translates to:

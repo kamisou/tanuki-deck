@@ -1,3 +1,4 @@
+import 'srs_config.dart';
 import 'srs_stage.dart';
 
 /// Outcome of applying a graded review to an item's current SRS state.
@@ -23,12 +24,20 @@ class SrsTransition {
 /// answered incorrectly during a review (meaning + reading combined), it
 /// computes the next stage and review time.
 ///
-/// Faithful to WaniKani's algorithm:
+/// Faithful to WaniKani's algorithm, with the schedule and lapse penalty driven
+/// by an injectable [SrsConfig] (defaulting to the stock behaviour):
 ///  - All correct → advance one stage.
 ///  - Any incorrect → drop by `ceil(incorrect / 2) * penalty` stages, where
-///    `penalty` is 2 at Guru+ and 1 below, floored at Apprentice I.
+///    `penalty` is [SrsConfig.lapsePenalty] at Guru+ and 1 below, floored at
+///    Apprentice I.
+///  - Intervals come from [SrsConfig.intervalFor] (each stage's default scaled
+///    by [SrsConfig.intervalSpeed]).
 class SrsEngine {
-  const SrsEngine();
+  const SrsEngine([this.config = SrsConfig.defaults]);
+
+  /// The schedule + penalty parameters this engine applies. Always clamped via
+  /// the provider, but the engine also tolerates the raw defaults directly.
+  final SrsConfig config;
 
   SrsTransition review({
     required SrsStage current,
@@ -43,11 +52,11 @@ class SrsEngine {
       next = SrsStage.fromPosition(current.position + 1);
     } else {
       final adjustment = (incorrectAnswers / 2).ceil();
-      final penalty = current.isPassed ? 2 : 1;
+      final penalty = current.isPassed ? config.lapsePenalty : 1;
       next = SrsStage.fromPosition(current.position - adjustment * penalty);
     }
 
-    final interval = next.interval;
+    final interval = config.intervalFor(next);
     return SrsTransition(
       previousStage: current,
       newStage: next,
@@ -62,7 +71,7 @@ class SrsEngine {
     return SrsTransition(
       previousStage: SrsStage.apprentice1,
       newStage: SrsStage.apprentice1,
-      availableAt: clock.add(SrsStage.apprentice1.interval!),
+      availableAt: clock.add(config.intervalFor(SrsStage.apprentice1)!),
     );
   }
 }
