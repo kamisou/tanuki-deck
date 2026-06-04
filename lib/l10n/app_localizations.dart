@@ -494,6 +494,18 @@ abstract class AppLocalizations {
   /// **'Complete the previous level'**
   String get levelsCompletePrevious;
 
+  /// No description provided for @levelsAndMore.
+  ///
+  /// In en, this message translates to:
+  /// **'And More...'**
+  String get levelsAndMore;
+
+  /// No description provided for @levelsAndMoreSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tanuki Pro · more kanji and vocabulary are being added! Keep tuned!'**
+  String get levelsAndMoreSubtitle;
+
   /// No description provided for @paywallTitle.
   ///
   /// In en, this message translates to:

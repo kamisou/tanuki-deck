@@ -73,6 +73,8 @@
   "levelsCompletedSubtitle": "Concluído · todos os {count} kanji em Guru",
   "levelsUnlockSubtitle": "Atinja Guru em todos os kanji do nível {level} para desbloquear",
   "levelsCompletePrevious": "Conclua o nível anterior",
+  "levelsAndMore": "E mais...",
+  "levelsAndMoreSubtitle": "Tanuki Pro · mais kanji e vocabulário serão adicionados! Fique atento!",
 
   "paywallTitle": "Seja Premium",
   "paywallLoadError": "Não foi possível carregar os detalhes da assinatura. Verifique sua conexão e tente novamente.",

@@ -79,6 +79,19 @@ class LevelsTab extends ConsumerWidget {
             _CompactLevelCard(summary: summary, currentLevel: currentLevel),
             const SizedBox(height: 14),
           ],
+          _CompactCard(
+            icon: Icons.hourglass_bottom_outlined,
+            iconColor: theme.colorScheme.onSurfaceVariant,
+            title: l10n.levelsAndMore,
+            subtitle: l10n.levelsAndMoreSubtitle,
+            textStyle: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+            subtitleTextStyle: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              height: 1.3,
+            ),
+          ),
         ],
       ],
     );
@@ -129,7 +142,9 @@ class _CurrentLevelCard extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         l10n.levelsGuruProgress(
-                            summary.guruedItems, summary.totalItems),
+                          summary.guruedItems,
+                          summary.totalItems,
+                        ),
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -295,6 +310,62 @@ class _GridSectionState extends State<_GridSection> {
   }
 }
 
+/// A one-line summary card.
+class _CompactCard extends StatelessWidget {
+  const _CompactCard({
+    required this.icon,
+    required this.iconColor,
+    required this.title,
+    required this.subtitle,
+    this.textStyle,
+    this.subtitleTextStyle,
+    this.leading,
+  });
+
+  final IconData icon;
+  final Color iconColor;
+  final String title;
+  final String subtitle;
+  final TextStyle? textStyle;
+  final TextStyle? subtitleTextStyle;
+  final List<Widget>? leading;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Container(
+              height: 56,
+              width: 56,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: iconColor.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Icon(icon, color: iconColor),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: textStyle),
+                  const SizedBox(height: 2),
+                  Text(subtitle, style: subtitleTextStyle),
+                ],
+              ),
+            ),
+            ...?leading,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// A one-line summary card for a non-current level: completed, locked, or Pro.
 class _CompactLevelCard extends StatelessWidget {
   const _CompactLevelCard({required this.summary, required this.currentLevel});
@@ -331,50 +402,24 @@ class _CompactLevelCard extends StatelessWidget {
       ),
     };
 
-    final card = Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Container(
-              height: 56,
-              width: 56,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: iconColor.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Icon(icon, color: iconColor),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.levelsLevel(summary.level),
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      height: 1.3,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (summary.isPro) ...[
+    final card = _CompactCard(
+      icon: icon,
+      iconColor: iconColor,
+      title: l10n.levelsLevel(summary.level),
+      subtitle: subtitle,
+      textStyle: theme.textTheme.titleMedium?.copyWith(
+        fontWeight: FontWeight.w800,
+      ),
+      subtitleTextStyle: theme.textTheme.bodySmall?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
+        height: 1.3,
+      ),
+      leading: summary.isPro
+          ? [
               const SizedBox(width: 10),
               const _Tag(label: 'PRO', color: AppTheme.brand),
-            ],
-          ],
-        ),
-      ),
+            ]
+          : null,
     );
 
     if (!summary.isPro) return card;

@@ -115,6 +115,8 @@
     "placeholders": { "level": { "type": "int" } }
   },
   "levelsCompletePrevious": "Complete the previous level",
+  "levelsAndMore": "And More...",
+  "levelsAndMoreSubtitle": "Tanuki Pro · more kanji and vocabulary are being added! Keep tuned!",
 
   "paywallTitle": "Go Premium",
   "paywallLoadError": "Couldn't load subscription details. Check your connection and try again.",
