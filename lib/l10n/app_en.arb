@@ -172,6 +172,25 @@
   "profileResetDefaults": "Reset to defaults",
   "profileResetDone": "Review settings reset to defaults.",
 
+  "profileNotificationsSection": "NOTIFICATIONS",
+  "profileNotifications": "Reminders",
+  "profileNotificationsSubtitle": "Get nudged when there's something to study",
+  "profileNotifReviews": "Reviews ready",
+  "profileNotifReviewsSubtitle": "When reviews become due",
+  "profileNotifLessons": "Lessons waiting",
+  "profileNotifLessonsSubtitle": "When new lessons are available",
+
+  "notifReviewsTitle": "Reviews are ready",
+  "notifReviewsBody": "{count, plural, =1{1 review is waiting for you.} other{{count} reviews are waiting for you.}}",
+  "@notifReviewsBody": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "notifLessonsTitle": "New lessons await",
+  "notifLessonsBody": "{count, plural, =1{1 lesson is ready to learn.} other{{count} lessons are ready to learn.}}",
+  "@notifLessonsBody": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+
   "srsApprentice": "Apprentice",
   "srsGuru": "Guru",
   "srsMaster": "Master",

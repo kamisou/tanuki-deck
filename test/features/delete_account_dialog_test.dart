@@ -152,7 +152,7 @@ void main() {
     // cards, so scroll it into view first).
     await tester.tap(find.byIcon(Icons.account_circle_outlined));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Delete account'));
+    await tester.scrollUntilVisible(find.text('Delete account'), 300);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete account'));
     await tester.pumpAndSettle();
@@ -204,7 +204,7 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.account_circle_outlined));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Delete account'));
+    await tester.scrollUntilVisible(find.text('Delete account'), 300);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete account'));
     await tester.pumpAndSettle();

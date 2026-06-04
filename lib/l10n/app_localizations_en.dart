@@ -357,6 +357,56 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileResetDone => 'Review settings reset to defaults.';
 
   @override
+  String get profileNotificationsSection => 'NOTIFICATIONS';
+
+  @override
+  String get profileNotifications => 'Reminders';
+
+  @override
+  String get profileNotificationsSubtitle =>
+      'Get nudged when there\'s something to study';
+
+  @override
+  String get profileNotifReviews => 'Reviews ready';
+
+  @override
+  String get profileNotifReviewsSubtitle => 'When reviews become due';
+
+  @override
+  String get profileNotifLessons => 'Lessons waiting';
+
+  @override
+  String get profileNotifLessonsSubtitle => 'When new lessons are available';
+
+  @override
+  String get notifReviewsTitle => 'Reviews are ready';
+
+  @override
+  String notifReviewsBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reviews are waiting for you.',
+      one: '1 review is waiting for you.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notifLessonsTitle => 'New lessons await';
+
+  @override
+  String notifLessonsBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lessons are ready to learn.',
+      one: '1 lesson is ready to learn.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get srsApprentice => 'Apprentice';
 
   @override

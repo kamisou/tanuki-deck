@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/haptics/haptics_service.dart';
 import '../../../core/kana/kana.dart';
 import '../../../core/l10n/active_language.dart';
 import '../../../core/srs/srs_stage.dart';
@@ -36,6 +37,7 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
     if (state.grading) return;
     final notifier = ref.read(reviewSessionControllerProvider.notifier);
     if (state.feedback != null) {
+      ref.read(hapticsServiceProvider).selection();
       notifier.next();
       _controller.clear();
       _focusNode.requestFocus();
@@ -44,8 +46,39 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
     }
   }
 
+  /// Translates review-session state transitions into haptics: a heartbeat pulse
+  /// while the semantic grader is thinking, then a success/error/celebration
+  /// buzz the instant the verdict lands.
+  void _onStateChange(ReviewSessionState? prev, ReviewSessionState next) {
+    final haptics = ref.read(hapticsServiceProvider);
+
+    if (next.grading && !(prev?.grading ?? false)) {
+      haptics.startThinking();
+    } else if (!next.grading && (prev?.grading ?? false)) {
+      haptics.stopThinking();
+    }
+
+    final feedback = next.feedback;
+    if (feedback != null && prev?.feedback == null) {
+      if (feedback.retry) {
+        haptics.warning();
+      } else if (!feedback.correct) {
+        haptics.error();
+      } else if (feedback.itemCompleted) {
+        haptics.celebrate();
+      } else {
+        haptics.success();
+      }
+    }
+
+    if (next.isFinished && !(prev?.isFinished ?? false)) {
+      haptics.success();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    ref.listen(reviewSessionControllerProvider, _onStateChange);
     final state = ref.watch(reviewSessionControllerProvider);
 
     if (state.isFinished) {

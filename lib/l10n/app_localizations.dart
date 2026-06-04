@@ -686,6 +686,72 @@ abstract class AppLocalizations {
   /// **'Review settings reset to defaults.'**
   String get profileResetDone;
 
+  /// No description provided for @profileNotificationsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'NOTIFICATIONS'**
+  String get profileNotificationsSection;
+
+  /// No description provided for @profileNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders'**
+  String get profileNotifications;
+
+  /// No description provided for @profileNotificationsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Get nudged when there\'s something to study'**
+  String get profileNotificationsSubtitle;
+
+  /// No description provided for @profileNotifReviews.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews ready'**
+  String get profileNotifReviews;
+
+  /// No description provided for @profileNotifReviewsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'When reviews become due'**
+  String get profileNotifReviewsSubtitle;
+
+  /// No description provided for @profileNotifLessons.
+  ///
+  /// In en, this message translates to:
+  /// **'Lessons waiting'**
+  String get profileNotifLessons;
+
+  /// No description provided for @profileNotifLessonsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'When new lessons are available'**
+  String get profileNotifLessonsSubtitle;
+
+  /// No description provided for @notifReviewsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews are ready'**
+  String get notifReviewsTitle;
+
+  /// No description provided for @notifReviewsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 review is waiting for you.} other{{count} reviews are waiting for you.}}'**
+  String notifReviewsBody(int count);
+
+  /// No description provided for @notifLessonsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New lessons await'**
+  String get notifLessonsTitle;
+
+  /// No description provided for @notifLessonsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 lesson is ready to learn.} other{{count} lessons are ready to learn.}}'**
+  String notifLessonsBody(int count);
+
   /// No description provided for @srsApprentice.
   ///
   /// In en, this message translates to:

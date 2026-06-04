@@ -7,6 +7,8 @@ import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/application/account_deletion_service.dart';
 import '../../auth/application/auth_providers.dart';
+import '../../notifications/application/notification_providers.dart';
+import '../../notifications/domain/notification_settings.dart';
 import '../../settings/application/srs_config_controller.dart';
 
 /// The learner's profile: account actions (Tanuki Pro, sign out, delete account)
@@ -22,16 +24,20 @@ class ProfileScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(l10n.profileTitle)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-        children: const [
-          _SectionLabel.account(),
-          SizedBox(height: 12),
-          _AccountSection(),
-          SizedBox(height: 28),
-          _SectionLabel.reviewSettings(),
-          SizedBox(height: 12),
-          _ReviewSettingsSection(),
-          SizedBox(height: 28),
-          _DeleteAccountButton(),
+        children: [
+          _SectionLabel(l10n.profileAccountSection),
+          const SizedBox(height: 12),
+          const _AccountSection(),
+          const SizedBox(height: 28),
+          _SectionLabel(l10n.profileNotificationsSection),
+          const SizedBox(height: 12),
+          const _NotificationSettingsSection(),
+          const SizedBox(height: 28),
+          _SectionLabel(l10n.profileReviewSettingsSection),
+          const SizedBox(height: 12),
+          const _ReviewSettingsSection(),
+          const SizedBox(height: 28),
+          const _DeleteAccountButton(),
         ],
       ),
     );
@@ -39,17 +45,15 @@ class ProfileScreen extends ConsumerWidget {
 }
 
 class _SectionLabel extends StatelessWidget {
-  const _SectionLabel.account() : _isAccount = true;
-  const _SectionLabel.reviewSettings() : _isAccount = false;
+  const _SectionLabel(this.text);
 
-  final bool _isAccount;
+  final String text;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context)!;
     return Text(
-      _isAccount ? l10n.profileAccountSection : l10n.profileReviewSettingsSection,
+      text,
       style: theme.textTheme.labelMedium?.copyWith(
         color: theme.colorScheme.onSurfaceVariant,
         fontWeight: FontWeight.w700,
@@ -80,6 +84,60 @@ class _AccountSection extends ConsumerWidget {
             icon: Icons.logout_rounded,
             title: l10n.accountSignOut,
             onTap: () => ref.read(authControllerProvider.notifier).signOut(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Manage study reminders: a master switch plus per-kind toggles for review and
+/// lesson nudges. The per-kind rows are disabled while the master is off.
+/// Changes are picked up by [NotificationSync], which (re)schedules the OS
+/// alarms — toggling the master on also triggers the permission request.
+class _NotificationSettingsSection extends ConsumerWidget {
+  const _NotificationSettingsSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final settings = ref.watch(notificationSettingsControllerProvider).valueOrNull ??
+        NotificationSettings.defaults;
+    final controller =
+        ref.read(notificationSettingsControllerProvider.notifier);
+    final subEnabled = settings.enabled;
+
+    return Card(
+      child: Column(
+        children: [
+          SwitchListTile(
+            secondary: const Icon(Icons.notifications_active_rounded),
+            title: Text(
+              l10n.profileNotifications,
+              style: Theme.of(context)
+                  .textTheme
+                  .titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w600),
+            ),
+            subtitle: Text(l10n.profileNotificationsSubtitle),
+            value: settings.enabled,
+            activeThumbColor: AppTheme.brand,
+            onChanged: controller.setEnabled,
+          ),
+          const Divider(height: 1),
+          SwitchListTile(
+            title: Text(l10n.profileNotifReviews),
+            subtitle: Text(l10n.profileNotifReviewsSubtitle),
+            value: settings.reviewsEnabled,
+            activeThumbColor: AppTheme.brand,
+            onChanged: subEnabled ? controller.setReviewsEnabled : null,
+          ),
+          SwitchListTile(
+            title: Text(l10n.profileNotifLessons),
+            subtitle: Text(l10n.profileNotifLessonsSubtitle),
+            value: settings.lessonsEnabled,
+            activeThumbColor: AppTheme.brand,
+            onChanged: subEnabled ? controller.setLessonsEnabled : null,
           ),
         ],
       ),

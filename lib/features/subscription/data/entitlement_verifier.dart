@@ -1,37 +1,56 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 import '../domain/subscription.dart';
 
 /// Verifies store purchases and reads back the authoritative subscription
 /// entitlement for a user.
 ///
-/// STUB SEAM: entitlement must not be decided on the client — a tampered app
-/// could simply report itself as subscribed. The real implementation will hand
-/// the [StoreReceipt] to a trusted backend (a Cloud Function) that replays the
-/// purchase token / receipt against Google Play / the App Store, persists the
-/// result under the user in Firebase, and returns the server-set expiry.
-/// [StubEntitlementVerifier] trusts the client and grants entitlement in memory
-/// so the flow runs end-to-end in development before that backend exists.
+/// Entitlement must not be decided on the client alone — a tampered app could
+/// simply report itself as subscribed. The intended end state hands the
+/// [StoreReceipt] to a trusted backend (a Cloud Function) that replays the
+/// purchase token / receipt against Google Play / the App Store and stamps the
+/// store's real expiry. Until that exists, [FirestoreEntitlementVerifier]
+/// persists the entitlement in Firestore (guarded by security rules) so it
+/// survives reinstalls and follows the account — see its doc for the caveat.
 abstract interface class EntitlementVerifier {
-  /// Validates [receipt] for [userId] against the store (server-side) and
-  /// returns the authoritative entitlement, including the server-set
-  /// [SubscriptionStatus.expiresAt]. Throws if the receipt is invalid,
-  /// refunded, or expired.
+  /// Validates [receipt] for [userId] and returns the authoritative
+  /// entitlement, including the [SubscriptionStatus.expiresAt]. Throws if the
+  /// receipt is invalid, refunded, or expired.
   Future<SubscriptionStatus> verify({
     required String userId,
     required StoreReceipt receipt,
   });
 
   /// Re-reads the current entitlement for [userId] from the server of record
-  /// (Firebase), independent of any fresh purchase — e.g. on app launch, after
+  /// (Firestore), independent of any fresh purchase — e.g. on app launch, after
   /// a renewal, or when checking whether a lapsed subscription is back.
   Future<SubscriptionStatus> entitlementOf(String userId);
 }
 
-/// In-memory [EntitlementVerifier] that trusts the client: it derives expiry
-/// from the plan and remembers the last verified status per user, standing in
-/// for the server of record. For development and tests only — see
-/// [EntitlementVerifier] for why real verification must be server-side.
-class StubEntitlementVerifier implements EntitlementVerifier {
-  final Map<String, SubscriptionStatus> _entitlements = {};
+/// [EntitlementVerifier] backed by Cloud Firestore. The learner's entitlement
+/// lives at `users/{userId}/subscription/current`, so it persists across
+/// reinstalls and devices and follows the signed-in account.
+///
+/// CAVEAT — this is not true server-side validation. A Flutter client cannot
+/// replay a Play Billing purchase token against the Google Play Developer API:
+/// that call needs a service-account credential which must never ship inside
+/// the app. So [verify] trusts the [StoreReceipt] the store already handed the
+/// client and derives the expiry from the purchased plan, rather than reading
+/// the store's real renewal date. Firestore security rules are what guard these
+/// writes. A Cloud Function that validates the token and stamps the
+/// authoritative expiry can later replace the body of [verify] without touching
+/// callers or [entitlementOf].
+class FirestoreEntitlementVerifier implements EntitlementVerifier {
+  FirestoreEntitlementVerifier(this._firestore);
+
+  final FirebaseFirestore _firestore;
+
+  DocumentReference<Map<String, dynamic>> _entitlementDoc(String userId) =>
+      _firestore
+          .collection('users')
+          .doc(userId)
+          .collection('subscription')
+          .doc('current');
 
   @override
   Future<SubscriptionStatus> verify({
@@ -48,11 +67,31 @@ class StubEntitlementVerifier implements EntitlementVerifier {
         SubscriptionPlan.none => null,
       },
     );
-    _entitlements[userId] = status;
+    await _entitlementDoc(userId).set(_toFirestore(status));
     return status;
   }
 
   @override
-  Future<SubscriptionStatus> entitlementOf(String userId) async =>
-      _entitlements[userId] ?? const SubscriptionStatus.free();
+  Future<SubscriptionStatus> entitlementOf(String userId) async {
+    final data = (await _entitlementDoc(userId).get()).data();
+    if (data == null) return const SubscriptionStatus.free();
+    return _fromFirestore(data);
+  }
+
+  Map<String, dynamic> _toFirestore(SubscriptionStatus status) => {
+        'plan': status.plan.name,
+        'expiresAt':
+            status.expiresAt == null ? null : Timestamp.fromDate(status.expiresAt!),
+      };
+
+  SubscriptionStatus _fromFirestore(Map<String, dynamic> data) {
+    final expiresAt = data['expiresAt'];
+    return SubscriptionStatus(
+      plan: SubscriptionPlan.values.firstWhere(
+        (plan) => plan.name == data['plan'],
+        orElse: () => SubscriptionPlan.none,
+      ),
+      expiresAt: expiresAt is Timestamp ? expiresAt.toDate() : null,
+    );
+  }
 }

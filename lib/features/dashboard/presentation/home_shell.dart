@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../levels/presentation/levels_screen.dart';
 import '../../lessons/application/lesson_providers.dart';
+import '../../notifications/presentation/notification_sync.dart';
 import '../../reviews/application/review_providers.dart';
 import 'dashboard_screen.dart';
 
@@ -24,19 +25,22 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      extendBody: true,
-      body: SafeArea(
-        child: IndexedStack(
-          index: _index,
-          children: const [HomeTab(), LevelsTab()],
+    // Keeps review/lesson reminders scheduled for the whole signed-in session.
+    return NotificationSync(
+      child: Scaffold(
+        extendBody: true,
+        body: SafeArea(
+          child: IndexedStack(
+            index: _index,
+            children: const [HomeTab(), LevelsTab()],
+          ),
         ),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      floatingActionButton: const _SessionFab(),
-      bottomNavigationBar: _BottomBar(
-        index: _index,
-        onSelect: (i) => setState(() => _index = i),
+        floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+        floatingActionButton: const _SessionFab(),
+        bottomNavigationBar: _BottomBar(
+          index: _index,
+          onSelect: (i) => setState(() => _index = i),
+        ),
       ),
     );
   }

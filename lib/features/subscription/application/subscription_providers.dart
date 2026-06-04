@@ -1,38 +1,24 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 
+import '../../../core/firebase/firebase_providers.dart';
 import '../../progress/application/progress_providers.dart';
 import '../data/entitlement_verifier.dart';
 import '../data/store_subscription_data_source.dart';
 import '../data/subscription_data_source.dart';
 import '../domain/subscription.dart';
 
-/// Store ids, supplied at build time with `--dart-define=SUB_PRODUCT_ID=...`
-/// (etc.). Monthly and yearly are two **base plans** of one auto-renewable
-/// subscription product, so they share [_kSubscriptionProductId] and differ only
-/// by base plan id. Defaults are placeholders — set the real ids once the
-/// products exist in the Play Console. Override per flavour if they differ.
-const String _kSubscriptionProductId =
-    String.fromEnvironment('SUB_PRODUCT_ID', defaultValue: 'jp_premium');
-const String _kMonthlyBasePlanId =
-    String.fromEnvironment('SUB_MONTHLY_BASE_PLAN', defaultValue: 'monthly');
-const String _kYearlyBasePlanId =
-    String.fromEnvironment('SUB_YEARLY_BASE_PLAN', defaultValue: 'yearly');
-
-/// When true (`--dart-define=SUB_USE_STUB=true`), the in-memory
-/// [StubSubscriptionDataSource] is used instead of the real store — handy in
-/// development before the products are configured, so the paywall and its
-/// (placeholder) prices render without a store connection. Production builds
-/// leave this false and talk to Google Play.
-const bool _kUseStub = bool.fromEnvironment('SUB_USE_STUB');
+/// Store ids of the live subscription product in the Play Console. Monthly and
+/// yearly are two **base plans** of one auto-renewable subscription product, so
+/// they share [_kSubscriptionProductId] and differ only by base plan id.
+const String _kSubscriptionProductId = 'jp_premium';
+const String _kMonthlyBasePlanId = 'monthly';
+const String _kYearlyBasePlanId = 'yearly';
 
 /// Source of the learner's subscription status and the purchase flow. Backed by
 /// the platform store (App Store / Google Play) via `in_app_purchase`; override
-/// in `ProviderScope` with [StubSubscriptionDataSource] for tests or to run
-/// without a store connection.
+/// in `ProviderScope` with a fake [SubscriptionDataSource] in tests.
 final subscriptionDataSourceProvider = Provider<SubscriptionDataSource>((ref) {
-  if (_kUseStub) return StubSubscriptionDataSource();
-
   final source = StoreSubscriptionDataSource(
     InAppPurchase.instance,
     planIds: const {
@@ -50,14 +36,12 @@ final subscriptionDataSourceProvider = Provider<SubscriptionDataSource>((ref) {
   return source;
 });
 
-/// Server-side verification of purchases and the authoritative entitlement.
-///
-/// Currently the in-memory [StubEntitlementVerifier]; swap for the backend-backed
-/// implementation (a Cloud Function that validates the receipt against the store
-/// and persists entitlement in Firebase) once it exists. Override in
-/// `ProviderScope` for tests.
+/// Verification of purchases and the authoritative entitlement, persisted in
+/// Firestore via [FirestoreEntitlementVerifier] (scoped per signed-in user).
+/// Override in `ProviderScope` for tests. See [FirestoreEntitlementVerifier]
+/// for why receipt validation is not yet truly server-side.
 final entitlementVerifierProvider = Provider<EntitlementVerifier>(
-  (ref) => StubEntitlementVerifier(),
+  (ref) => FirestoreEntitlementVerifier(ref.watch(firestoreProvider)),
 );
 
 /// The purchasable plans with their store-supplied localized prices, keyed by
