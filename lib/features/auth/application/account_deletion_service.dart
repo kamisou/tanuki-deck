@@ -37,7 +37,6 @@ class AccountDeletionService {
     }
     await userDoc.delete();
 
-    // Delete the auth account last so the data is already gone if this succeeds.
     await user.delete();
   }
 }

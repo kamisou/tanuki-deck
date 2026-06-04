@@ -19,8 +19,6 @@ class FirestoreProgressSyncDataSource implements ProgressSyncDataSource {
   @override
   Future<List<ReviewState>?> pull() async {
     final snapshot = await _progress.get();
-    // No server copy yet: report none so the repository keeps local progress
-    // instead of overwriting it with an empty set.
     if (snapshot.docs.isEmpty) return null;
     return snapshot.docs.map((d) => ReviewState.fromJson(d.data())).toList();
   }

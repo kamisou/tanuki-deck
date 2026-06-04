@@ -140,8 +140,6 @@ class StoreSubscriptionDataSource implements SubscriptionDataSource {
     }
 
     final completer = _arm(plan);
-    // Pass the selected ProductDetails so the billing client uses the right base
-    // plan's offerToken; subscriptions are non-consumable from its perspective.
     await _iap.buyNonConsumable(
       purchaseParam: PurchaseParam(productDetails: details),
     );
@@ -152,8 +150,6 @@ class StoreSubscriptionDataSource implements SubscriptionDataSource {
   Future<SubscriptionStatus> restore() async {
     final completer = _arm(null);
     await _iap.restorePurchases();
-    // The stream emits nothing when there is nothing to restore, so fall back to
-    // the current status after a short grace period rather than hanging.
     return completer.future.timeout(
       const Duration(seconds: 5),
       onTimeout: () {
@@ -193,12 +189,10 @@ class StoreSubscriptionDataSource implements SubscriptionDataSource {
     for (final purchase in purchases) {
       switch (purchase.status) {
         case PurchaseStatus.pending:
-          // Awaiting user/store action (e.g. ask-to-buy, SCA). Keep waiting.
           break;
         case PurchaseStatus.purchased:
         case PurchaseStatus.restored:
           _status = _statusFor(_resolvePlan(purchase.productID));
-          // The store keeps redelivering a purchase until it is acknowledged.
           if (purchase.pendingCompletePurchase) {
             await _iap.completePurchase(purchase);
           }
@@ -213,7 +207,6 @@ class StoreSubscriptionDataSource implements SubscriptionDataSource {
                 ),
           );
         case PurchaseStatus.canceled:
-          // User backed out; leave entitlement unchanged.
           _resolvePending(_status);
       }
     }
@@ -263,8 +256,6 @@ class StoreSubscriptionDataSource implements SubscriptionDataSource {
   }
 
   SubscriptionStatus _statusFor(SubscriptionPlan plan) {
-    // expiresAt is intentionally null: the real expiry comes from server-side
-    // receipt validation, not the client. Gating only needs [isActive] today.
     return SubscriptionStatus(plan: plan);
   }
 

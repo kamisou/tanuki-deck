@@ -62,10 +62,6 @@ final subscriptionOffersProvider =
 class SubscriptionController extends AsyncNotifier<SubscriptionStatus> {
   @override
   Future<SubscriptionStatus> build() {
-    // Restore on launch so a paying user who reopens the app is recognised as
-    // subscribed without having to tap Restore manually. The store restore
-    // falls back to the current status when there is nothing to restore.
-    //
     // NOTE: entitlement is still derived client-side; the authoritative check
     // belongs server-side (verify the receipt/purchase token and persist
     // entitlement in Firebase) — see [StoreSubscriptionDataSource].

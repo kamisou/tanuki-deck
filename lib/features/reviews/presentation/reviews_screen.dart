@@ -58,10 +58,6 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
             .category ??
         SrsCategory.apprentice;
 
-    // While feedback is showing, keep displaying the task the learner just
-    // answered — the controller has already advanced the item's current task
-    // (e.g. meaning→reading), but that switch shouldn't surface until they tap
-    // continue.
     final displayTask = state.feedback?.task ?? state.currentTask;
 
     return Scaffold(
@@ -190,7 +186,6 @@ class _ReviewCard extends StatelessWidget {
     final stageColor = srsCategoryColor(stageCategory);
     final taskColor = isReading ? theme.colorScheme.secondary : AppTheme.brand;
 
-    // The card tint: faded task colour normally, flashing green/red on a grade.
     final tint = wrong
         ? FeedbackColors.incorrect
         : (correct ? FeedbackColors.correct : taskColor);

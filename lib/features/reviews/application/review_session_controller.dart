@@ -56,9 +56,6 @@ class ReviewSessionController extends AutoDisposeNotifier<ReviewSessionState> {
           .read(meaningGraderProvider)
           .grade(subject: subject, answer: answer);
     } catch (error, stack) {
-      // Grader unreachable or returned garbage (e.g. offline). Let the learner
-      // retry the same prompt without counting it against their SRS progress,
-      // but record it as a non-fatal so grader outages are visible.
       ref.read(firebaseCrashlyticsProvider).recordError(
             error,
             stack,
@@ -91,7 +88,6 @@ class ReviewSessionController extends AutoDisposeNotifier<ReviewSessionState> {
       return;
     }
 
-    // Meaning passed. Kanji are complete now; vocabulary still needs a reading.
     final passed = item.copyWith(meaningPassed: true);
     if (passed.subject.quizzesReading) {
       _setFront(passed);
@@ -142,9 +138,6 @@ class ReviewSessionController extends AutoDisposeNotifier<ReviewSessionState> {
                 subject.quizzesReading ? item.readingIncorrect : null,
           );
     } catch (error, stack) {
-      // The answer was correct, but saving progress to the backend failed.
-      // Surface a retry-able prompt (re-asking the same task) so the outcome
-      // isn't silently lost. Mirrors the grader-unreachable path.
       ref.read(firebaseCrashlyticsProvider).recordError(
             error,
             stack,
@@ -164,8 +157,6 @@ class ReviewSessionController extends AutoDisposeNotifier<ReviewSessionState> {
       return;
     }
 
-    // Count this finished item toward today's activity (streak + weekly chart).
-    // Best-effort and decoupled from the SRS write, so it never blocks reviews.
     unawaited(ref.read(activityControllerProvider.notifier).recordReviews());
 
     ref.read(firebaseAnalyticsProvider).logEvent(
@@ -199,7 +190,6 @@ class ReviewSessionController extends AutoDisposeNotifier<ReviewSessionState> {
 
     if (!feedback.correct) {
       if (feedback.retry) {
-        // Re-ask the same task without penalty or requeue.
         state = state.copyWith(clearFeedback: true);
       } else {
         _requeueFront();
@@ -207,13 +197,11 @@ class ReviewSessionController extends AutoDisposeNotifier<ReviewSessionState> {
       return;
     }
 
-    // Correct meaning for a vocabulary word: advance to its reading task.
     if (!feedback.itemCompleted) {
       state = state.copyWith(clearFeedback: true);
       return;
     }
 
-    // Item finished: pop it and tally.
     final done = state.queue.first;
     state = state.copyWith(
       queue: state.queue.skip(1).toList(),
@@ -227,13 +215,11 @@ class ReviewSessionController extends AutoDisposeNotifier<ReviewSessionState> {
   void _requeueFront() {
     final queue = state.queue;
     if (queue.length <= 1) {
-      // Only item left — nothing to interleave with; just clear the feedback.
       state = state.copyWith(clearFeedback: true);
       return;
     }
     final front = queue.first;
     final rest = queue.skip(1).toList();
-    // Reinsert somewhere in the back half so it doesn't reappear immediately.
     final insertAt = rest.length == 1
         ? 1
         : (rest.length ~/ 2) + _random.nextInt(rest.length - rest.length ~/ 2 + 1);

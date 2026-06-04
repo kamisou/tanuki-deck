@@ -92,8 +92,6 @@ class LessonsScreen extends ConsumerWidget {
     try {
       await controller.commit();
     } catch (_) {
-      // The remote write failed; commit() leaves the batch uncommitted so
-      // tapping Finish again retries it.
       messenger.showSnackBar(
         const SnackBar(
           content: Text("Couldn't save your lessons. Check your "

@@ -18,9 +18,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   final analytics = ref.watch(firebaseAnalyticsProvider);
   final crashlytics = ref.watch(firebaseCrashlyticsProvider);
 
-  // Mirror auth state into a Listenable so the router re-evaluates `redirect`
-  // whenever the user signs in or out. Tag crash reports and analytics with the
-  // current user so sessions can be correlated across both.
   final authState = ValueNotifier<AsyncValue<User?>>(const AsyncLoading());
   ref.listen(authStateProvider, (_, next) {
     authState.value = next;
@@ -37,9 +34,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final atSplash = state.matchedLocation == _splashLocation;
 
-      // Until the initial auth check resolves, park on a neutral splash so no
-      // authenticated screen (and its Firestore reads, e.g. the subject
-      // catalogue) builds before we know who — if anyone — is signed in.
       if (authState.value.isLoading) return atSplash ? null : _splashLocation;
 
       final loggedIn = authState.value.valueOrNull != null;

@@ -36,7 +36,7 @@ flutter analyze
 ### Monetization
 
 Levels 1–3 are free; further levels are gated behind a
-subscription. The paywall offers monthly/yearly/lifetime
+subscription. The paywall offers monthly and yearly
 plans.
 
 ### Architeture

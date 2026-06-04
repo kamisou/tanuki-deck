@@ -22,8 +22,6 @@ class AppTheme {
   /// The Tanuki's dark fur tone — used for brand chips on copper surfaces.
   static const Color brandInk = Color(0xFF2A211B);
 
-  // Layered near-black surfaces, lightest-on-darkest. Cards sit a step above
-  // the scaffold; nested chrome a step above that.
   static const Color _bg = Color(0xFF0B0B0F);
   static const Color _surface = Color(0xFF0B0B0F);
   static const Color _card = Color(0xFF17171C);
@@ -154,10 +152,7 @@ class AppTheme {
   }
 
   static TextTheme _textTheme(TextTheme base) {
-    // Hanken Grotesk is the UI typeface from the design mocks. CJK learning
-    // glyphs fall back to [japaneseTextStyle] (Zen Kaku Gothic New).
     final hanken = GoogleFonts.hankenGroteskTextTheme(base);
-    // Tighten tracking on large, bold type for a crisp, modern feel.
     return hanken.copyWith(
       displayLarge: hanken.displayLarge
           ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -1.0),
@@ -200,14 +195,14 @@ TextStyle japaneseTextStyle({
 /// so that learners come to associate each level with a colour. Use
 /// [levelColor] / [levelGradient] rather than indexing this directly.
 const List<Color> _levelPalette = [
-  Color(0xFF34C9A3), // teal
-  Color(0xFF3B9DFF), // blue
-  Color(0xFF7C73F0), // indigo
-  Color(0xFFC16BF0), // orchid
-  Color(0xFFFF6FA5), // pink
-  Color(0xFFFF9F45), // orange
-  Color(0xFFF5C84B), // amber
-  Color(0xFF5BD96A), // green
+  Color(0xFF34C9A3),
+  Color(0xFF3B9DFF),
+  Color(0xFF7C73F0),
+  Color(0xFFC16BF0),
+  Color(0xFFFF6FA5),
+  Color(0xFFFF9F45),
+  Color(0xFFF5C84B),
+  Color(0xFF5BD96A),
 ];
 
 /// The signature colour for a 1-based [level]. Cycles through the palette for
@@ -237,11 +232,11 @@ LinearGradient colorGradient(Color c) {
 /// colours learners come to read as "how well do I know this" — used on the
 /// Levels grid tiles, the collection breakdown bar and review cards.
 Color srsCategoryColor(SrsCategory category) => switch (category) {
-      SrsCategory.apprentice => const Color(0xFF35C46B), // green
-      SrsCategory.guru => const Color(0xFF3B9DFF), // blue
-      SrsCategory.master => const Color(0xFFA063F0), // purple
-      SrsCategory.enlightened => const Color(0xFFF2A93B), // amber
-      SrsCategory.burned => const Color(0xFFFF5A4F), // red
+      SrsCategory.apprentice => const Color(0xFF35C46B),
+      SrsCategory.guru => const Color(0xFF3B9DFF),
+      SrsCategory.master => const Color(0xFFA063F0),
+      SrsCategory.enlightened => const Color(0xFFF2A93B),
+      SrsCategory.burned => const Color(0xFFFF5A4F),
     };
 
 /// Human label for an SRS category (used by legends).

@@ -21,7 +21,6 @@ class LessonPlanner {
       final kanji = all
           .where((s) => s.type == SubjectType.kanji && s.level == level)
           .toList();
-      // No kanji defined for this level → don't unlock further.
       if (kanji.isEmpty) break;
       final allGurued = kanji.every((k) {
         final state = progress[k.id];

@@ -16,7 +16,6 @@ class SignInScreen extends ConsumerWidget {
     final controller = ref.read(authControllerProvider.notifier);
     final busy = auth.isLoading;
 
-    // Surface failures (cancellations resolve quietly as their own errors too).
     ref.listen(authControllerProvider, (_, next) {
       if (next.hasError && !next.isLoading) {
         ScaffoldMessenger.of(context).showSnackBar(

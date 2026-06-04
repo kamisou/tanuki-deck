@@ -22,7 +22,6 @@ class ActivityController extends AsyncNotifier<Map<String, DailyActivity>> {
     final now = ref.read(clockProvider)();
     final key = DailyActivity.keyFor(now);
 
-    // Optimistically reflect it locally so the streak/chart update at once.
     final current = Map<String, DailyActivity>.from(state.value ?? const {});
     final existing = current[key]?.reviews ?? 0;
     current[key] = DailyActivity(dateKey: key, reviews: existing + count);
@@ -33,10 +32,7 @@ class ActivityController extends AsyncNotifier<Map<String, DailyActivity>> {
             dateKey: key,
             by: count,
           );
-    } catch (_) {
-      // Leave the optimistic local value in place; it will reconcile on the
-      // next load. Reviews must never fail because a stat write did.
-    }
+    } catch (_) {}
   }
 }
 

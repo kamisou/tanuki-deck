@@ -16,7 +16,6 @@ abstract final class FirebaseEnvironment {
   static const bool useEmulators =
       bool.fromEnvironment('USE_FIREBASE_EMULATORS');
 
-  // Ports mirror the `emulators` block in firebase.json.
   static const int authPort = 9099;
   static const int firestorePort = 8080;
 

@@ -35,13 +35,16 @@ lib/
   have been learned.
 - **Prioritisation**: available lessons are ordered by a curated `lessonPosition`.
 
-## Stub seams (plug in later)
+## Seams
 
-Everything external is behind an interface with an in-memory/no-op stub today.
-Swap each by overriding its Riverpod provider in `ProviderScope` (see
-`lib/main.dart`). The backend is **Firebase**; meaning grading now calls Gemini
-via Firebase AI Logic (`FirebaseAiMeaningGrader`) for real.
-W
+Everything external is behind an interface, swappable by overriding its Riverpod
+provider in `ProviderScope` (see `lib/main.dart`). The backend is **Firebase**:
+the catalogue and per-user progress sync read from Firestore, meaning grading
+calls Gemini via Firebase AI Logic (`FirebaseAiMeaningGrader`), and the
+subscription flow is backed by the store billing SDK. Progress sync still falls
+back to `NoopProgressSyncDataSource` until a user is signed in, and the
+subscription source can be stubbed in development.
+
 ### Firebase Emulators (development)
 
 Start the suite and run the app against it — Auth and Firestore are routed to the
@@ -61,7 +64,7 @@ emulator, so meaning grading still hits the live Gemini backend.
 | Kanji/vocab catalogue | `SubjectDataSource` | _(none — live)_ `FirestoreSubjectDataSource` | Firestore |
 | Progress sync | `ProgressSyncDataSource` | `NoopProgressSyncDataSource` | Firestore (per-user) |
 | **Meaning grading (LLM)** | `MeaningGrader` | _(none — live)_ `FirebaseAiMeaningGrader` | Firebase AI Logic / Gemini |
-| Subscription | `SubscriptionDataSource` | `StubSubscriptionDataSource` | Store SDK + Firebase entitlement |
+| Subscription | `SubscriptionDataSource` | _(live by default; `StubSubscriptionDataSource` via `--dart-define=SUB_USE_STUB=true`)_ `StoreSubscriptionDataSource` | Store SDK (`in_app_purchase`) + Firebase entitlement |
 
 The reading grader (`ReadingGrader`) is deterministic and needs no backend.
 

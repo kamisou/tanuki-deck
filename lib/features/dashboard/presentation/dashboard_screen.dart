@@ -27,9 +27,6 @@ class HomeTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Gate the dashboard on the two loads everything is derived from. Activity
-    // is intentionally *not* gated: streak/chart degrade to zero rather than
-    // blocking the whole screen if that read is slow or fails.
     final catalogue = ref.watch(allSubjectsProvider);
     final progress = ref.watch(progressControllerProvider);
 
@@ -144,9 +141,7 @@ Future<void> _refreshDashboard(WidgetRef ref) async {
       ref.read(subscriptionControllerProvider.future),
       ref.read(activityControllerProvider.future),
     ]);
-  } catch (_) {
-    // Intentionally ignored — see doc comment.
-  }
+  } catch (_) {}
 }
 
 class _Header extends ConsumerWidget {
@@ -222,14 +217,13 @@ class _AccountMenu extends ConsumerWidget {
       itemBuilder: (context) => [
         const PopupMenuItem(value: 'paywall', child: Text('Tanuki Pro')),
         const PopupMenuItem(value: 'signout', child: Text('Sign out')),
-        // TODO: letover account deletion (handle non-recent signin)
-        // PopupMenuItem(
-        //   value: 'delete',
-        //   child: Text(
-        //     'Delete account',
-        //     style: TextStyle(color: theme.colorScheme.error),
-        //   ),
-        // ),
+        PopupMenuItem(
+          value: 'delete',
+          child: Text(
+            'Delete account',
+            style: TextStyle(color: theme.colorScheme.error),
+          ),
+        ),
       ],
     );
   }
@@ -319,7 +313,6 @@ class _ReviewsHero extends StatelessWidget {
           onTap: hasDue ? () => context.push('/reviews') : null,
           child: Stack(
             children: [
-              // Faded mascot watermark.
               Positioned(
                 right: -6,
                 top: 8,
@@ -620,8 +613,6 @@ class _StackedBar extends StatelessWidget {
     return SizedBox(
       height: 10,
       child: Row(
-        // Stretch so each segment fills the 10px track — a DecoratedBox has no
-        // intrinsic height and would otherwise collapse to zero and vanish.
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (var i = 0; i < segments.length; i++) ...[
@@ -651,7 +642,6 @@ class _CollectionLegend extends StatelessWidget {
     final entries = [
       ...kSrsCategoryOrder
     ];
-    // Two columns, filling left-to-right then down.
     return Column(
       children: [
         for (var i = 0; i < entries.length; i += 2)
@@ -769,9 +759,6 @@ class _WeekBar extends StatelessWidget {
     final color = day.isToday
         ? AppTheme.brand
         : AppTheme.brand.withValues(alpha: 0.28);
-    // The bar lives in a flexible track above the fixed label, so it can never
-    // push the column past its parent height. Floor of 6px so empty days read
-    // as a tick.
     final fraction = peak == 0 ? 0.0 : day.reviews / peak;
     final barHeight = 6 + fraction * 48;
 

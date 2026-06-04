@@ -56,8 +56,6 @@ class PaywallScreen extends ConsumerWidget {
                     color: theme.colorScheme.onSurfaceVariant, height: 1.45),
               ),
               const SizedBox(height: 28),
-              // Prices come straight from the store (localized to the user's
-              // region), so the plan cards wait on the offers query.
               offers.when(
                 loading: () => const Padding(
                   padding: EdgeInsets.symmetric(vertical: 32),
@@ -120,7 +118,6 @@ class PaywallScreen extends ConsumerWidget {
     }
     if (!context.mounted) return;
 
-    // Cancelled / nothing purchased: leave the paywall open silently.
     if (!status.isActive) return;
 
     ScaffoldMessenger.of(context).showSnackBar(

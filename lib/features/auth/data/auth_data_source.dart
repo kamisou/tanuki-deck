@@ -14,9 +14,14 @@ abstract interface class AuthDataSource {
 }
 
 class FirebaseAuthDataSource implements AuthDataSource {
-  FirebaseAuthDataSource(this._auth);
+  FirebaseAuthDataSource(this._auth, {required this.serverClientId});
 
   final FirebaseAuth _auth;
+
+  /// The OAuth **web** client id (`client_type: 3`) passed to Google Sign-In so
+  /// Firebase receives an ID token audienced for the backend client. Injected
+  /// from configuration via `authDataSourceProvider`.
+  final String serverClientId;
 
   /// [GoogleSignIn] must be initialised exactly once before use; cache the call.
   Future<void>? _googleInit;
@@ -28,12 +33,8 @@ class FirebaseAuthDataSource implements AuthDataSource {
   User? get currentUser => _auth.currentUser;
 
   Future<void> _ensureGoogleInitialized() {
-    // No `serverClientId` is passed: on Android the plugin reads the **web**
-    // OAuth client (`client_type: 3`) from `google-services.json`, which the
-    // google-services Gradle plugin emits as the `default_web_client_id`
-    // resource. Passing one here would override that with a value that must be
-    // kept in sync by hand. See google_sign_in_android's README.
-    return _googleInit ??= GoogleSignIn.instance.initialize();
+    return _googleInit ??=
+        GoogleSignIn.instance.initialize(serverClientId: serverClientId);
   }
 
   @override
@@ -53,10 +54,7 @@ class FirebaseAuthDataSource implements AuthDataSource {
     try {
       await _ensureGoogleInitialized();
       await GoogleSignIn.instance.signOut();
-    } catch (_) {
-      // Not signed in via Google or unavailable — signing out of Firebase below
-      // is what matters.
-    }
+    } catch (_) {}
     await _auth.signOut();
   }
 }

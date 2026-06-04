@@ -9,7 +9,6 @@ enum SrsStage {
   guru2(5, 'Guru II', Duration(days: 14)),
   master(6, 'Master', Duration(days: 30)),
   enlightened(7, 'Enlightened', Duration(days: 120)),
-  // Burned items leave the review queue; they have no further interval.
   burned(8, 'Burned', null);
 
   const SrsStage(this.position, this.label, this.interval);

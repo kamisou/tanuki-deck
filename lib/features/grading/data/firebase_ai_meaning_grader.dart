@@ -41,7 +41,6 @@ class FirebaseAiMeaningGrader implements MeaningGrader {
         model: _modelId,
         systemInstruction: Content.system(_systemInstruction),
         generationConfig: GenerationConfig(
-          // Deterministic grading: the same answer should grade the same way.
           temperature: 0,
           responseMimeType: 'application/json',
           responseSchema: Schema.object(
@@ -82,10 +81,6 @@ class FirebaseAiMeaningGrader implements MeaningGrader {
         feedback: 'Type a meaning.',
       );
     }
-    // Fast path: an answer that exactly matches an accepted meaning (ignoring
-    // case and surrounding/extra whitespace) is unambiguously correct. Accept it
-    // without calling Gemini — cheaper, instant, and works offline for the
-    // common case.
     if (matchesAcceptedMeaning(subject, trimmed)) {
       return const MeaningGrade(accepted: true, confidence: 1);
     }

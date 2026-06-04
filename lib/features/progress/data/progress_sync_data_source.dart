@@ -25,7 +25,5 @@ class NoopProgressSyncDataSource implements ProgressSyncDataSource {
   Future<List<ReviewState>?> pull() async => null;
 
   @override
-  Future<void> push(ReviewState state) async {
-    // Intentionally empty: nowhere to sync until a user is signed in.
-  }
+  Future<void> push(ReviewState state) async {}
 }

@@ -69,7 +69,6 @@ class _SessionFab extends ConsumerWidget {
           borderRadius: BorderRadius.circular(20),
           gradient: enabled ? colorGradient(AppTheme.brand) : null,
           color: enabled ? null : theme.colorScheme.surfaceContainerHighest,
-          // Halo that separates the button from the bar beneath it.
           border: Border.all(color: theme.scaffoldBackgroundColor, width: 5),
           boxShadow: enabled
               ? [
@@ -118,8 +117,6 @@ class _BottomBar extends StatelessWidget {
       child: Container(
         height: 66,
         margin: const EdgeInsets.fromLTRB(24, 0, 24, 14),
-        // Drop shadow only; the surface, border and ink clipping live on the
-        // Material below so taps can't splash outside the rounded pill.
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(28),
           boxShadow: [
@@ -147,7 +144,7 @@ class _BottomBar extends StatelessWidget {
                   onTap: () => onSelect(0),
                 ),
               ),
-              const SizedBox(width: 64), // gap the FAB rises over
+              const SizedBox(width: 64),
               Expanded(
                 child: _NavItem(
                   icon: Icons.grid_view_rounded,

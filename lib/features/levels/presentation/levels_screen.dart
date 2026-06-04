@@ -201,7 +201,6 @@ class _GridSectionState extends State<_GridSection> {
 
   bool _locked(Subject s) {
     if (widget.progress.containsKey(s.id)) return false;
-    // A vocab word is locked until all of its component kanji are learned.
     return !s.componentSubjectIds.every(widget.progress.containsKey);
   }
 
@@ -237,8 +236,6 @@ class _GridSectionState extends State<_GridSection> {
         _tileWrap(unlocked),
         if (locked.isNotEmpty) ...[
           const SizedBox(height: 12),
-          // Locked items can be many, so they live behind a toggle and read as
-          // faded until revealed.
           InkWell(
             borderRadius: BorderRadius.circular(8),
             onTap: () => setState(() => _showLocked = !_showLocked),
