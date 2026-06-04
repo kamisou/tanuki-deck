@@ -22,8 +22,9 @@ class _AcceptAllMeaningGrader implements MeaningGrader {
   Future<MeaningGrade> grade({
     required Subject subject,
     required String answer,
+    required String languageCode,
   }) async =>
-      const MeaningGrade(accepted: true, confidence: 1);
+      const MeaningGrade(accepted: true);
 }
 
 /// Sync source that reads back a seeded copy but fails every write.
@@ -61,7 +62,7 @@ void main() {
     type: SubjectType.vocabulary,
     level: 1,
     characters: '水',
-    meanings: ['water'],
+    meanings: {'en': ['water']},
     readings: ['みず'],
     lessonPosition: 1,
   );
@@ -144,7 +145,8 @@ void main() {
     expect(state.grading, isFalse);
     expect(state.feedback, isNotNull);
     expect(state.feedback!.correct, isFalse);
-    expect(state.feedback!.message, contains('save'));
+    expect(state.feedback!.retry, isTrue,
+        reason: 'a failed save is a retry, not a wrong answer');
     expect(state.completedItems, 0, reason: 'must not advance on a failed save');
   });
 }

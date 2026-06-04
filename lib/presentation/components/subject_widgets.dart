@@ -3,9 +3,10 @@ import 'package:flutter/material.dart';
 import '../../core/srs/srs_stage.dart';
 import '../../core/theme/app_theme.dart';
 import '../../features/subjects/domain/subject.dart';
+import '../../l10n/app_localizations.dart';
 
-String subjectLabel(SubjectType type) =>
-    type == SubjectType.kanji ? 'Kanji' : 'Vocabulary';
+String subjectLabel(SubjectType type, AppLocalizations l10n) =>
+    type == SubjectType.kanji ? l10n.subjectKanji : l10n.subjectVocabulary;
 
 /// Fixed height for a Levels-grid tile.
 const double kSubjectTileHeight = 58;
@@ -105,6 +106,7 @@ class SrsLegend extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     return Wrap(
       spacing: 16,
       runSpacing: 8,
@@ -123,7 +125,7 @@ class SrsLegend extends StatelessWidget {
               ),
               const SizedBox(width: 7),
               Text(
-                srsCategoryLabel(category),
+                srsCategoryLabel(category, l10n),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurface,
                   fontWeight: FontWeight.w600,

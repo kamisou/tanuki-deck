@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/kana/kana.dart';
+import '../../../core/l10n/active_language.dart';
 import '../../../core/srs/srs_stage.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../presentation/components/subject_widgets.dart';
 import '../../progress/application/progress_controller.dart';
 import '../../subjects/domain/subject.dart';
@@ -117,6 +119,7 @@ class _ReviewTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 20, 4),
       child: Row(
@@ -147,7 +150,7 @@ class _ReviewTopBar extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 14),
-          Text('$remaining left',
+          Text(l10n.reviewsLeft(remaining),
               style: theme.textTheme.titleSmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
                 fontWeight: FontWeight.w700,
@@ -179,6 +182,7 @@ class _ReviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final isReading = task == ReviewTaskType.reading;
     final wrong = feedback != null && !feedback!.correct;
     final correct = feedback != null && feedback!.correct;
@@ -222,12 +226,12 @@ class _ReviewCard extends StatelessWidget {
                           color: stageColor, shape: BoxShape.circle),
                     ),
                     const SizedBox(width: 8),
-                    Text(srsCategoryLabel(stageCategory),
+                    Text(srsCategoryLabel(stageCategory, l10n),
                         style: theme.textTheme.titleSmall?.copyWith(
                             color: stageColor, fontWeight: FontWeight.w700)),
                   ],
                 ),
-                Text(subjectLabel(subject.type).toUpperCase(),
+                Text(subjectLabel(subject.type, l10n).toUpperCase(),
                     style: theme.textTheme.labelMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                       fontWeight: FontWeight.w700,
@@ -249,7 +253,7 @@ class _ReviewCard extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             _TaskPill(
-              label: isReading ? 'Reading' : 'Meaning',
+              label: isReading ? l10n.reviewsTaskReading : l10n.reviewsTaskMeaning,
               color: taskColor,
             ),
             if (wrong) ...[
@@ -261,7 +265,7 @@ class _ReviewCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('ANSWER',
+                    Text(l10n.reviewsAnswerLabel,
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                           fontWeight: FontWeight.w700,
@@ -276,7 +280,8 @@ class _ReviewCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
-                        _expectedAnswer(),
+                        _expectedAnswer(
+                            resolveLanguageCode(Localizations.localeOf(context))),
                         style: const TextStyle(
                           color: AppTheme.brand,
                           fontWeight: FontWeight.w700,
@@ -294,11 +299,11 @@ class _ReviewCard extends StatelessWidget {
     );
   }
 
-  String _expectedAnswer() {
+  String _expectedAnswer(String languageCode) {
     if (task == ReviewTaskType.reading) {
       return subject.readings.isNotEmpty ? subject.readings.first : '';
     }
-    return subject.primaryMeaning;
+    return subject.primaryMeaningFor(languageCode);
   }
 }
 
@@ -345,6 +350,7 @@ class _AnswerBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final isReading = task == ReviewTaskType.reading;
     final feedback = state.feedback;
     final wrong = feedback != null && !feedback.correct;
@@ -359,11 +365,11 @@ class _AnswerBar extends StatelessWidget {
 
     final String hint;
     if (wrong) {
-      hint = 'Item returns later this session · ↵ to continue';
+      hint = l10n.reviewsHintReturnsLater;
     } else if (correct) {
-      hint = 'Correct · ↵ to continue';
+      hint = l10n.reviewsHintCorrect;
     } else {
-      hint = 'Press ↵ to check';
+      hint = l10n.reviewsHintCheck;
     }
 
     final Color? fieldFill = (wrong || correct)
@@ -413,8 +419,8 @@ class _AnswerBar extends StatelessWidget {
                     filled: fieldFill != null,
                     fillColor: fieldFill,
                     hintText: isReading
-                        ? 'reading — kana or rōmaji'
-                        : 'meaning in English',
+                        ? l10n.reviewsFieldHintReading
+                        : l10n.reviewsFieldHintMeaning,
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
                       borderSide: BorderSide(
@@ -497,6 +503,7 @@ class _Summary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final pct = (state.accuracy * 100).round();
     return Center(
       child: Padding(
@@ -506,11 +513,11 @@ class _Summary extends StatelessWidget {
           children: [
             const Text('🎉', style: TextStyle(fontSize: 64)),
             const SizedBox(height: 16),
-            Text('Session complete',
+            Text(l10n.reviewsSummaryComplete,
                 style: theme.textTheme.headlineSmall
                     ?.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
-            Text('${state.completedItems} items · $pct% accuracy',
+            Text(l10n.reviewsSummaryStats(state.completedItems, pct),
                 style: theme.textTheme.bodyLarge
                     ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
             const SizedBox(height: 28),
@@ -518,7 +525,7 @@ class _Summary extends StatelessWidget {
               width: double.infinity,
               child: FilledButton(
                 onPressed: () => context.pop(),
-                child: const Text('Back to home'),
+                child: Text(l10n.reviewsBackToHome),
               ),
             ),
           ],

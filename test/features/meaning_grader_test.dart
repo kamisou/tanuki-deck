@@ -10,7 +10,7 @@ void main() {
     type: SubjectType.kanji,
     level: 1,
     characters: '人',
-    meanings: ['person'],
+    meanings: {'en': ['person']},
     lessonPosition: 1,
   );
 
@@ -19,7 +19,7 @@ void main() {
     type: SubjectType.vocabulary,
     level: 1,
     characters: '水',
-    meanings: ['water'],
+    meanings: {'en': ['water']},
     readings: ['みず'],
     lessonPosition: 2,
   );
@@ -41,53 +41,40 @@ void main() {
 
   group('grade', () {
     test('accepts when the model says so', () async {
-      final fixture = graderReturning(
-        jsonEncode({'accepted': true, 'confidence': 0.95}),
-      );
-      final grade =
-          await fixture.grader.grade(subject: person, answer: 'human');
+      final fixture = graderReturning(jsonEncode({'accepted': true}));
+      final grade = await fixture.grader
+          .grade(subject: person, answer: 'human', languageCode: 'en');
       expect(grade.accepted, isTrue);
-      expect(grade.confidence, 0.95);
     });
 
-    test('rejects when the model says so, with feedback', () async {
-      final fixture = graderReturning(
-        jsonEncode({
-          'accepted': false,
-          'confidence': 0.9,
-          'feedback': 'That means mountain.',
-        }),
-      );
-      final grade =
-          await fixture.grader.grade(subject: person, answer: 'mountain');
+    test('rejects when the model says so', () async {
+      final fixture = graderReturning(jsonEncode({'accepted': false}));
+      final grade = await fixture.grader
+          .grade(subject: person, answer: 'mountain', languageCode: 'en');
       expect(grade.accepted, isFalse);
-      expect(grade.feedback, 'That means mountain.');
     });
 
     test('exact meaning match is accepted without calling the model', () async {
       final fixture = graderReturning('{"accepted": false}');
       // Case- and whitespace-insensitive against the accepted meaning.
-      final grade =
-          await fixture.grader.grade(subject: person, answer: '  PERSON ');
+      final grade = await fixture.grader
+          .grade(subject: person, answer: '  PERSON ', languageCode: 'en');
       expect(grade.accepted, isTrue);
-      expect(grade.confidence, 1);
       expect(fixture.prompts, isEmpty);
     });
 
     test('non-matching answer still falls through to the model', () async {
-      final fixture = graderReturning(
-        jsonEncode({'accepted': true, 'confidence': 0.9}),
-      );
-      final grade =
-          await fixture.grader.grade(subject: person, answer: 'human');
+      final fixture = graderReturning(jsonEncode({'accepted': true}));
+      final grade = await fixture.grader
+          .grade(subject: person, answer: 'human', languageCode: 'en');
       expect(grade.accepted, isTrue);
       expect(fixture.prompts, hasLength(1));
     });
 
     test('empty answer is rejected without calling the model', () async {
       final fixture = graderReturning('{"accepted": true}');
-      final grade =
-          await fixture.grader.grade(subject: person, answer: '   ');
+      final grade = await fixture.grader
+          .grade(subject: person, answer: '   ', languageCode: 'en');
       expect(grade.accepted, isFalse);
       expect(fixture.prompts, isEmpty);
     });
@@ -96,7 +83,8 @@ void main() {
       final fixture = graderReturning('not json');
       // 'human' isn't an exact accepted meaning, so it reaches the model.
       expect(
-        () => fixture.grader.grade(subject: person, answer: 'human'),
+        () => fixture.grader
+            .grade(subject: person, answer: 'human', languageCode: 'en'),
         throwsFormatException,
       );
     });
@@ -104,7 +92,8 @@ void main() {
 
   group('buildPrompt', () {
     test('frames kanji and includes characters, meanings and answer', () {
-      final prompt = FirebaseAiMeaningGrader.buildPrompt(person, 'human');
+      final prompt = FirebaseAiMeaningGrader.buildPrompt(
+          person, person.meaningsFor('en'), 'en', 'human');
       expect(prompt, contains('kanji'));
       expect(prompt, contains('人'));
       expect(prompt, contains('person'));
@@ -112,31 +101,29 @@ void main() {
     });
 
     test('frames vocabulary as a vocabulary word', () {
-      final prompt = FirebaseAiMeaningGrader.buildPrompt(water, 'h2o');
+      final prompt = FirebaseAiMeaningGrader.buildPrompt(
+          water, water.meaningsFor('en'), 'en', 'h2o');
       expect(prompt, contains('vocabulary word'));
     });
   });
 
   group('parseGrade', () {
-    test('clamps out-of-range confidence into [0, 1]', () {
-      final grade = FirebaseAiMeaningGrader.parseGrade(
-        jsonEncode({'accepted': true, 'confidence': 1.7}),
-        person,
+    test('reads the accepted verdict', () {
+      expect(
+        FirebaseAiMeaningGrader.parseGrade(jsonEncode({'accepted': true}))
+            .accepted,
+        isTrue,
       );
-      expect(grade.confidence, 1.0);
-    });
-
-    test('falls back to a hint when a rejection omits feedback', () {
-      final grade = FirebaseAiMeaningGrader.parseGrade(
-        jsonEncode({'accepted': false, 'confidence': 0.8}),
-        person,
+      expect(
+        FirebaseAiMeaningGrader.parseGrade(jsonEncode({'accepted': false}))
+            .accepted,
+        isFalse,
       );
-      expect(grade.feedback, contains('person'));
     });
 
     test('throws on empty output', () {
       expect(
-        () => FirebaseAiMeaningGrader.parseGrade('', person),
+        () => FirebaseAiMeaningGrader.parseGrade(''),
         throwsFormatException,
       );
     });

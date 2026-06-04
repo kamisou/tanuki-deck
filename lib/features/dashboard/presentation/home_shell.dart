@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../levels/presentation/levels_screen.dart';
 import '../../lessons/application/lesson_providers.dart';
 import '../../reviews/application/review_providers.dart';
@@ -112,6 +113,7 @@ class _BottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     return SafeArea(
       top: false,
       child: Container(
@@ -139,7 +141,7 @@ class _BottomBar extends StatelessWidget {
               Expanded(
                 child: _NavItem(
                   icon: Icons.home_rounded,
-                  label: 'Home',
+                  label: l10n.navHome,
                   selected: index == 0,
                   onTap: () => onSelect(0),
                 ),
@@ -148,7 +150,7 @@ class _BottomBar extends StatelessWidget {
               Expanded(
                 child: _NavItem(
                   icon: Icons.grid_view_rounded,
-                  label: 'Levels',
+                  label: l10n.navLevels,
                   selected: index == 1,
                   onTap: () => onSelect(1),
                 ),

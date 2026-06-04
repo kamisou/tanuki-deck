@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/firebase/firebase_providers.dart';
+import '../../../core/l10n/active_language.dart';
 import '../../../core/srs/srs_engine.dart';
 import '../../activity/application/activity_controller.dart';
 import '../../grading/application/grading_providers.dart';
@@ -52,9 +53,11 @@ class ReviewSessionController extends AutoDisposeNotifier<ReviewSessionState> {
     final subject = item.subject;
     final MeaningGrade grade;
     try {
-      grade = await ref
-          .read(meaningGraderProvider)
-          .grade(subject: subject, answer: answer);
+      grade = await ref.read(meaningGraderProvider).grade(
+            subject: subject,
+            answer: answer,
+            languageCode: ref.read(activeLanguageProvider),
+          );
     } catch (error, stack) {
       ref.read(firebaseCrashlyticsProvider).recordError(
             error,
@@ -68,7 +71,6 @@ class ReviewSessionController extends AutoDisposeNotifier<ReviewSessionState> {
           retry: true,
           task: ReviewTaskType.meaning,
           subject: subject,
-          message: "Couldn't reach the grader — tap to try again.",
         ),
       );
       return;
@@ -82,7 +84,6 @@ class ReviewSessionController extends AutoDisposeNotifier<ReviewSessionState> {
           correct: false,
           task: ReviewTaskType.meaning,
           subject: subject,
-          message: grade.feedback,
         ),
       );
       return;
@@ -117,7 +118,6 @@ class ReviewSessionController extends AutoDisposeNotifier<ReviewSessionState> {
           correct: false,
           task: ReviewTaskType.reading,
           subject: subject,
-          message: 'Not the expected reading.',
         ),
       );
       return;
@@ -151,7 +151,6 @@ class ReviewSessionController extends AutoDisposeNotifier<ReviewSessionState> {
           retry: true,
           task: state.currentTask,
           subject: subject,
-          message: "Couldn't save your progress — tap to try again.",
         ),
       );
       return;

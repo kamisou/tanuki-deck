@@ -64,7 +64,7 @@ const _fakeCatalogue = <Subject>[
     type: SubjectType.kanji,
     level: 1,
     characters: '一',
-    meanings: ['one'],
+    meanings: {'en': ['one']},
     lessonPosition: 1,
   ),
   Subject(
@@ -72,7 +72,7 @@ const _fakeCatalogue = <Subject>[
     type: SubjectType.vocabulary,
     level: 1,
     characters: '一つ',
-    meanings: ['one thing'],
+    meanings: {'en': ['one thing']},
     readings: ['ひとつ'],
     componentSubjectIds: [1],
     lessonPosition: 2,

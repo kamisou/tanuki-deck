@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../presentation/components/error_retry_view.dart';
 import '../application/subscription_providers.dart';
 import '../domain/subscription.dart';
@@ -13,17 +14,17 @@ class PaywallScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final status = ref.watch(subscriptionControllerProvider);
     final offers = ref.watch(subscriptionOffersProvider);
     final controller = ref.read(subscriptionControllerProvider.notifier);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Go Premium')),
+      appBar: AppBar(title: Text(l10n.paywallTitle)),
       body: status.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => ErrorRetryView(
-          message: "Couldn't load subscription details. Check your connection "
-              'and try again.',
+          message: l10n.paywallLoadError,
           onRetry: () => ref.invalidate(subscriptionControllerProvider),
         ),
         data: (sub) {
@@ -45,13 +46,12 @@ class PaywallScreen extends ConsumerWidget {
                     color: AppTheme.brand, size: 32),
               ),
               const SizedBox(height: 20),
-              Text('Learn the whole language',
+              Text(l10n.paywallHeadline,
                   style: theme.textTheme.headlineMedium
                       ?.copyWith(fontWeight: FontWeight.w800)),
               const SizedBox(height: 10),
               Text(
-                'Levels 1–3 are free. Subscribe to unlock every level, with '
-                'LLM-graded meanings that accept your own words.',
+                l10n.paywallBody,
                 style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant, height: 1.45),
               ),
@@ -62,24 +62,23 @@ class PaywallScreen extends ConsumerWidget {
                   child: Center(child: CircularProgressIndicator()),
                 ),
                 error: (e, _) => ErrorRetryView(
-                  message: "Couldn't load plan prices. Check your connection "
-                      'and try again.',
+                  message: l10n.paywallPricesError,
                   onRetry: () => ref.invalidate(subscriptionOffersProvider),
                 ),
                 data: (byPlan) => Column(
                   children: [
                     if (byPlan[SubscriptionPlan.monthly] case final monthly?)
                       _PlanCard(
-                        title: 'Monthly',
-                        price: '${monthly.price} / month',
+                        title: l10n.paywallPlanMonthly,
+                        price: l10n.paywallPerMonth(monthly.price),
                         onTap: () => _purchase(
                             context, controller, SubscriptionPlan.monthly),
                       ),
                     if (byPlan[SubscriptionPlan.yearly] case final yearly?)
                       _PlanCard(
-                        title: 'Yearly',
-                        price: '${yearly.price} / year',
-                        highlight: 'Best value',
+                        title: l10n.paywallPlanYearly,
+                        price: l10n.paywallPerYear(yearly.price),
+                        highlight: l10n.paywallBestValue,
                         onTap: () => _purchase(
                             context, controller, SubscriptionPlan.yearly),
                       ),
@@ -90,7 +89,7 @@ class PaywallScreen extends ConsumerWidget {
               Center(
                 child: TextButton(
                   onPressed: () => controller.restore(),
-                  child: const Text('Restore purchases'),
+                  child: Text(l10n.paywallRestore),
                 ),
               ),
             ],
@@ -105,13 +104,14 @@ class PaywallScreen extends ConsumerWidget {
     SubscriptionController controller,
     SubscriptionPlan plan,
   ) async {
+    final l10n = AppLocalizations.of(context)!;
     final SubscriptionStatus status;
     try {
       status = await controller.purchase(plan);
     } catch (error) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Purchase failed: $error')),
+          SnackBar(content: Text(l10n.paywallPurchaseFailed('$error'))),
         );
       }
       return;
@@ -121,8 +121,7 @@ class PaywallScreen extends ConsumerWidget {
     if (!status.isActive) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-          content: Text('Subscription active — all levels unlocked!')),
+      SnackBar(content: Text(l10n.paywallActive)),
     );
     context.pop();
   }
@@ -214,6 +213,7 @@ class _ActiveState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -223,18 +223,18 @@ class _ActiveState extends StatelessWidget {
             Icon(Icons.workspace_premium_rounded,
                 size: 72, color: theme.colorScheme.primary),
             const SizedBox(height: 16),
-            Text('You\'re subscribed',
+            Text(l10n.paywallSubscribedTitle,
                 style: theme.textTheme.headlineSmall
                     ?.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
-            Text('Plan: ${plan.name} · all levels unlocked',
+            Text(l10n.paywallPlanLine(plan.name),
                 style: theme.textTheme.bodyMedium
                     ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
             const SizedBox(height: 28),
             SizedBox(
               width: double.infinity,
               child: FilledButton(
-                  onPressed: onClose, child: const Text('Continue')),
+                  onPressed: onClose, child: Text(l10n.commonContinue)),
             ),
           ],
         ),

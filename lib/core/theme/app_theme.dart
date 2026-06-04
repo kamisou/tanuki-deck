@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../srs/srs_stage.dart';
 
 /// Central app theming.
@@ -240,12 +241,13 @@ Color srsCategoryColor(SrsCategory category) => switch (category) {
     };
 
 /// Human label for an SRS category (used by legends).
-String srsCategoryLabel(SrsCategory category) => switch (category) {
-      SrsCategory.apprentice => 'Apprentice',
-      SrsCategory.guru => 'Guru',
-      SrsCategory.master => 'Master',
-      SrsCategory.enlightened => 'Enlightened',
-      SrsCategory.burned => 'Burned',
+String srsCategoryLabel(SrsCategory category, AppLocalizations l10n) =>
+    switch (category) {
+      SrsCategory.apprentice => l10n.srsApprentice,
+      SrsCategory.guru => l10n.srsGuru,
+      SrsCategory.master => l10n.srsMaster,
+      SrsCategory.enlightened => l10n.srsEnlightened,
+      SrsCategory.burned => l10n.srsBurned,
     };
 
 /// The categories in progression order, for legends and stacked bars.

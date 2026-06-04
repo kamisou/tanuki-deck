@@ -29,9 +29,11 @@ class Subject extends Equatable {
   /// The displayed character(s): e.g. `一` or `日本`.
   final String characters;
 
-  /// Accepted English meanings, primary first. These seed the stub grader and
-  /// act as a fallback/hint; the real grader judges semantics via an LLM.
-  final List<String> meanings;
+  /// Accepted meanings keyed by Unicode language identifier (no region), e.g.
+  /// `{'en': ['person'], 'pt': ['pessoa']}` — primary meaning first per list.
+  /// These seed the fast-path grader and act as a fallback/hint; the real grader
+  /// judges semantics via an LLM. Resolve a list with [meaningsFor].
+  final Map<String, List<String>> meanings;
 
   /// Accepted readings as hiragana (vocabulary only). Empty for kanji.
   final List<String> readings;
@@ -42,7 +44,24 @@ class Subject extends Equatable {
   /// Curated ordering used by the lesson planner to prioritise lessons.
   final int lessonPosition;
 
-  String get primaryMeaning => meanings.isNotEmpty ? meanings.first : '';
+  /// Accepted meanings for [lang], falling back to `'en'` then any available
+  /// language. Empty only if the subject has no meanings at all.
+  List<String> meaningsFor(String lang) {
+    final exact = meanings[lang];
+    if (exact != null && exact.isNotEmpty) return exact;
+    final en = meanings['en'];
+    if (en != null && en.isNotEmpty) return en;
+    for (final list in meanings.values) {
+      if (list.isNotEmpty) return list;
+    }
+    return const [];
+  }
+
+  /// The first accepted meaning for [lang] under the same fallback chain, or ''.
+  String primaryMeaningFor(String lang) {
+    final list = meaningsFor(lang);
+    return list.isNotEmpty ? list.first : '';
+  }
 
   /// Whether this subject is quizzed on its reading (vocabulary only).
   bool get quizzesReading =>

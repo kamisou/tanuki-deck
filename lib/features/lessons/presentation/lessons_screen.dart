@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/active_language.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../subjects/domain/subject.dart';
 import '../application/lesson_session_controller.dart';
 
@@ -13,11 +15,12 @@ class LessonsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(lessonSessionControllerProvider);
     final controller = ref.read(lessonSessionControllerProvider.notifier);
+    final l10n = AppLocalizations.of(context)!;
 
     if (session.isEmpty) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Lessons')),
-        body: const Center(child: Text('No lessons available right now.')),
+        appBar: AppBar(title: Text(l10n.lessonsTitle)),
+        body: Center(child: Text(l10n.lessonsNoneAvailable)),
       );
     }
 
@@ -38,8 +41,8 @@ class LessonsScreen extends ConsumerWidget {
                 children: [
                   Text(
                     subject.type == SubjectType.kanji
-                        ? 'NEW KANJI'
-                        : 'NEW VOCABULARY',
+                        ? l10n.lessonsNewKanji
+                        : l10n.lessonsNewVocabulary,
                     style: Theme.of(context).textTheme.labelMedium?.copyWith(
                           color: AppTheme.brand,
                           fontWeight: FontWeight.w700,
@@ -60,14 +63,14 @@ class LessonsScreen extends ConsumerWidget {
                     Expanded(
                       child: OutlinedButton(
                         onPressed: controller.previous,
-                        child: const Text('Back'),
+                        child: Text(l10n.commonBack),
                       ),
                     ),
                   Expanded(
                     flex: session.index > 0 ? 2 : 1,
                     child: FilledButton(
                       onPressed: () => _onPrimary(context, session, controller),
-                      child: Text(session.isLast ? 'Finish' : 'Next'),
+                      child: Text(session.isLast ? l10n.commonFinish : l10n.commonNext),
                     ),
                   ),
                 ],
@@ -89,22 +92,18 @@ class LessonsScreen extends ConsumerWidget {
       return;
     }
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context)!;
     try {
       await controller.commit();
     } catch (_) {
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text("Couldn't save your lessons. Check your "
-              'connection and tap Finish again.'),
-        ),
+        SnackBar(content: Text(l10n.lessonsSaveFailed)),
       );
       return;
     }
     if (!context.mounted) return;
     messenger.showSnackBar(
-      const SnackBar(
-        content: Text('Lessons added! They\'ll appear in reviews soon.'),
-      ),
+      SnackBar(content: Text(l10n.lessonsSaved)),
     );
     context.pop();
   }
@@ -194,6 +193,7 @@ class _LessonCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final panelColor = Color.alphaBlend(
       AppTheme.brand.withValues(alpha: 0.16),
       theme.colorScheme.surfaceContainerHigh,
@@ -227,14 +227,18 @@ class _LessonCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const _DetailLabel('MEANING'),
+                _DetailLabel(l10n.lessonsDetailMeaning),
                 const SizedBox(height: 6),
-                Text(subject.meanings.join(', '),
+                Text(
+                    subject
+                        .meaningsFor(resolveLanguageCode(
+                            Localizations.localeOf(context)))
+                        .join(', '),
                     style: theme.textTheme.headlineSmall
                         ?.copyWith(fontWeight: FontWeight.w800)),
                 if (subject.quizzesReading) ...[
                   const SizedBox(height: 18),
-                  const _DetailLabel('READING'),
+                  _DetailLabel(l10n.lessonsDetailReading),
                   const SizedBox(height: 6),
                   Text(subject.readings.join('、'),
                       style: japaneseTextStyle(
@@ -254,8 +258,8 @@ class _LessonCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         subject.quizzesReading
-                            ? 'You\'ll be quizzed on meaning and reading.'
-                            : 'You\'ll be quizzed on meaning.',
+                            ? l10n.lessonsQuizMeaningAndReading
+                            : l10n.lessonsQuizMeaning,
                         style: theme.textTheme.bodyMedium?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant),
                       ),

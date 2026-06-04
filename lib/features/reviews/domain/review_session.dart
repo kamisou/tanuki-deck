@@ -9,7 +9,6 @@ class ReviewFeedback {
     required this.correct,
     required this.task,
     required this.subject,
-    this.message,
     this.itemCompleted = false,
     this.stageChange,
     this.retry = false,
@@ -18,7 +17,6 @@ class ReviewFeedback {
   final bool correct;
   final ReviewTaskType task;
   final Subject subject;
-  final String? message;
 
   /// True when this answer finished the subject (both required tasks passed).
   final bool itemCompleted;

@@ -38,12 +38,32 @@ class FirestoreSubjectDataSource implements SubjectDataSource {
     List<int> ints(Object? v) =>
         (v as List?)?.map((e) => (e as num).toInt()).toList() ?? const [];
 
+    // Accepts both the new language-keyed map (`{en: [...], pt: [...]}`) and the
+    // legacy flat array of English strings (wrapped under `'en'`).
+    Map<String, List<String>> meaningMap(Object? v) {
+      if (v is List) {
+        final list = v.map((e) => e as String).toList();
+        return list.isEmpty ? const {} : {'en': list};
+      }
+      if (v is Map) {
+        final out = <String, List<String>>{};
+        v.forEach((key, value) {
+          if (value is List) {
+            final list = value.map((e) => e as String).toList();
+            if (list.isNotEmpty) out[key as String] = list;
+          }
+        });
+        return out;
+      }
+      return const {};
+    }
+
     return Subject(
       id: int.parse(docId),
       type: SubjectType.values.byName(data['type'] as String),
       level: (data['level'] as num).toInt(),
       characters: data['characters'] as String,
-      meanings: strings(data['meanings']),
+      meanings: meaningMap(data['meanings']),
       readings: strings(data['readings']),
       componentSubjectIds: ints(data['componentSubjectIds']),
       lessonPosition: (data['lessonPosition'] as num).toInt(),

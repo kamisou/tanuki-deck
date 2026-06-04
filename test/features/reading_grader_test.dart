@@ -10,7 +10,7 @@ void main() {
     type: SubjectType.vocabulary,
     level: 1,
     characters: '日本',
-    meanings: ['japan'],
+    meanings: {'en': ['japan']},
     readings: ['にほん', 'にっぽん'],
     lessonPosition: 1,
   );

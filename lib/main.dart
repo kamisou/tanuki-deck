@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:japanese_learning_app/firebase_options.dart';
 
 import 'app.dart';
@@ -13,6 +14,9 @@ import 'core/firebase/firebase_environment.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  // Locale-aware date formatting (DateFormat) for every supported language.
+  await initializeDateFormatting();
 
   await FirebaseAppCheck.instance.activate(
     providerAndroid: kDebugMode

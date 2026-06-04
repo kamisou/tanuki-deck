@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/srs/srs_providers.dart';
 import '../../../core/srs/srs_stage.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../presentation/components/error_retry_view.dart';
 import '../../activity/application/activity_controller.dart';
 import '../../activity/application/activity_providers.dart';
@@ -32,8 +34,7 @@ class HomeTab extends ConsumerWidget {
 
     if (catalogue.hasError || progress.hasError) {
       return ErrorRetryView(
-        message: "Couldn't load your dashboard. Check your connection and "
-            'try again.',
+        message: AppLocalizations.of(context)!.dashboardLoadError,
         onRetry: () {
           ref.invalidate(allSubjectsProvider);
           ref.invalidate(progressControllerProvider);
@@ -47,29 +48,23 @@ class HomeTab extends ConsumerWidget {
   }
 }
 
-const _weekdayNames = [
-  'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY',
-];
-const _monthNames = [
-  'JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE',
-  'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER',
-];
-
 class _HomeBody extends ConsumerWidget {
   const _HomeBody();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final lessons = ref.watch(availableLessonsProvider);
     final reviews = ref.watch(dueReviewsProvider);
     final streak = ref.watch(currentStreakProvider);
     final levelProgress = ref.watch(currentLevelProgressProvider);
     final blockedByPaywall = ref.watch(isBlockedByPaywallProvider);
     final now = ref.watch(clockProvider)();
-    final dateLabel =
-        '${_weekdayNames[now.weekday - 1]} · ${_monthNames[now.month - 1]} '
-        '${now.day}';
+    final locale = Localizations.localeOf(context).toString();
+    final dateLabel = '${DateFormat('EEEE', locale).format(now)} · '
+            '${DateFormat('MMMM', locale).format(now)} ${now.day}'
+        .toUpperCase();
 
     return RefreshIndicator(
       color: AppTheme.brand,
@@ -88,7 +83,7 @@ class _HomeBody extends ConsumerWidget {
             )),
         const SizedBox(height: 6),
         Text(
-          streak > 0 ? 'Keep the streak alive' : 'Build your streak today',
+          streak > 0 ? l10n.dashboardStreakAlive : l10n.dashboardStreakBuild,
           style: theme.textTheme.displaySmall
               ?.copyWith(fontWeight: FontWeight.w800),
         ),
@@ -201,6 +196,7 @@ class _AccountMenu extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     return PopupMenuButton<String>(
       icon: Icon(Icons.more_vert_rounded,
           color: theme.colorScheme.onSurfaceVariant),
@@ -216,11 +212,11 @@ class _AccountMenu extends ConsumerWidget {
       },
       itemBuilder: (context) => [
         const PopupMenuItem(value: 'paywall', child: Text('Tanuki Pro')),
-        const PopupMenuItem(value: 'signout', child: Text('Sign out')),
+        PopupMenuItem(value: 'signout', child: Text(l10n.accountSignOut)),
         PopupMenuItem(
           value: 'delete',
           child: Text(
-            'Delete account',
+            l10n.accountDeleteAccount,
             style: TextStyle(color: theme.colorScheme.error),
           ),
         ),
@@ -234,27 +230,22 @@ class _AccountMenu extends ConsumerWidget {
   /// then redirects to sign-in.
   Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete account?'),
-        content: const Text(
-          'This permanently erases your account and all your learning '
-          'progress. This cannot be undone.\n\n'
-          'If you have an active Google Play subscription, cancel it separately '
-          'in Google Play — deleting your account is not a refund and does not '
-          'stop future charges.',
-        ),
+        title: Text(l10n.deleteAccountTitle),
+        content: Text(l10n.deleteAccountBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(l10n.commonCancel),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: TextButton.styleFrom(foregroundColor: theme.colorScheme.error),
-            child: const Text('Delete'),
+            child: Text(l10n.commonDelete),
           ),
         ],
       ),
@@ -267,9 +258,7 @@ class _AccountMenu extends ConsumerWidget {
       await ref.read(authControllerProvider.notifier).signOut();
     } catch (_) {
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text("Couldn't delete your account. Please try again."),
-        ),
+        SnackBar(content: Text(l10n.deleteAccountFailed)),
       );
     }
   }
@@ -285,6 +274,7 @@ class _ReviewsHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final hasDue = dueCount > 0;
 
     final onColor =
@@ -332,7 +322,7 @@ class _ReviewsHero extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      hasDue ? 'REVIEWS READY' : 'ALL CAUGHT UP',
+                      hasDue ? l10n.dashboardReviewsReady : l10n.dashboardAllCaughtUp,
                       style: theme.textTheme.labelMedium?.copyWith(
                         color: onColor.withValues(alpha: 0.9),
                         fontWeight: FontWeight.w700,
@@ -354,7 +344,7 @@ class _ReviewsHero extends StatelessWidget {
                           const SizedBox(width: 10),
                           Padding(
                             padding: const EdgeInsets.only(bottom: 6),
-                            child: Text('items due now',
+                            child: Text(l10n.dashboardItemsDueNow,
                                 style: theme.textTheme.titleMedium?.copyWith(
                                   color: Colors.white.withValues(alpha: 0.95),
                                   fontWeight: FontWeight.w600,
@@ -363,7 +353,7 @@ class _ReviewsHero extends StatelessWidget {
                         ],
                       )
                     else
-                      Text('No reviews due — check back soon.',
+                      Text(l10n.dashboardNoReviewsDue,
                           style: theme.textTheme.titleMedium?.copyWith(
                             color: theme.colorScheme.onSurface,
                             fontWeight: FontWeight.w600,
@@ -395,15 +385,16 @@ class _HeroButton extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
-        child: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.play_arrow_rounded, color: Colors.white, size: 22),
-              SizedBox(width: 8),
-              Text('Start session',
-                  style: TextStyle(
+              const Icon(Icons.play_arrow_rounded,
+                  color: Colors.white, size: 22),
+              const SizedBox(width: 8),
+              Text(AppLocalizations.of(context)!.dashboardStartSession,
+                  style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w700,
                     fontSize: 16,
@@ -476,7 +467,7 @@ class _LessonsCard extends StatelessWidget {
                     style: theme.textTheme.headlineLarge
                         ?.copyWith(fontWeight: FontWeight.w800, color: onColor)),
                 const SizedBox(height: 2),
-                Text('lessons unlocked',
+                Text(AppLocalizations.of(context)!.dashboardLessonsUnlocked,
                     style: theme.textTheme.bodyMedium?.copyWith(color: subColor)),
               ],
             ),
@@ -528,11 +519,13 @@ class _LevelRingCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('To Level ${progress.nextLevel}',
+                  Text(
+                      AppLocalizations.of(context)!
+                          .dashboardToLevel(progress.nextLevel),
                       style: theme.textTheme.titleMedium
                           ?.copyWith(fontWeight: FontWeight.w800)),
                   const SizedBox(height: 2),
-                  Text('Guru every item',
+                  Text(AppLocalizations.of(context)!.dashboardGuruEveryItem,
                       style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                           height: 1.3)),
@@ -553,6 +546,7 @@ class _CollectionCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final progress =
         ref.watch(progressControllerProvider).valueOrNull ?? const {};
 
@@ -572,20 +566,20 @@ class _CollectionCard extends ConsumerWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('YOUR COLLECTION',
+                Text(l10n.dashboardYourCollection,
                     style: theme.textTheme.labelMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 1.2,
                     )),
-                Text('$total items',
+                Text(l10n.dashboardItemsCount(total),
                     style: theme.textTheme.labelMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant)),
               ],
             ),
             const SizedBox(height: 16),
             if (total == 0)
-              Text('Complete a lesson to start your collection.',
+              Text(l10n.dashboardCompleteLessonToStart,
                   style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant))
             else ...[
@@ -688,7 +682,7 @@ class _LegendStat extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        Text(srsCategoryLabel(category),
+        Text(srsCategoryLabel(category, AppLocalizations.of(context)!),
             style: theme.textTheme.bodyMedium
                 ?.copyWith(color: theme.colorScheme.onSurface)),
         const Spacer(),
@@ -707,6 +701,7 @@ class _ThisWeekCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final week = ref.watch(weekActivityProvider);
     final peak = week.peak;
 
@@ -719,13 +714,13 @@ class _ThisWeekCard extends ConsumerWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('THIS WEEK',
+                Text(l10n.dashboardThisWeek,
                     style: theme.textTheme.labelMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 1.2,
                     )),
-                Text('${week.total} reviews',
+                Text(l10n.dashboardWeekReviews(week.total),
                     style: theme.textTheme.labelMedium?.copyWith(
                         color: AppTheme.brand, fontWeight: FontWeight.w700)),
               ],
@@ -797,6 +792,7 @@ class _PaywallBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     return Card(
       color: AppTheme.brand.withValues(alpha: 0.12),
       child: InkWell(
@@ -822,12 +818,11 @@ class _PaywallBanner extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Unlock Level ${kFreeMaxLevel + 1} and beyond',
+                    Text(l10n.dashboardUnlockLevel(kFreeMaxLevel + 1),
                         style: theme.textTheme.titleSmall
                             ?.copyWith(fontWeight: FontWeight.w700)),
                     const SizedBox(height: 2),
-                    Text('Levels 1–$kFreeMaxLevel are free. '
-                        'Subscribe to continue.',
+                    Text(l10n.dashboardFreeLevels(kFreeMaxLevel),
                         style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant)),
                   ],

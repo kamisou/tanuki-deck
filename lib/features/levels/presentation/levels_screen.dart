@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../presentation/components/error_retry_view.dart';
 import '../../../presentation/components/subject_widgets.dart';
 import '../../lessons/application/lesson_providers.dart';
@@ -21,6 +22,7 @@ class LevelsTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final catalogue = ref.watch(allSubjectsProvider);
     final summaries = ref.watch(levelSummariesProvider);
     final currentLevel = ref.watch(unlockedLevelProvider);
@@ -29,9 +31,7 @@ class LevelsTab extends ConsumerWidget {
 
     if (catalogue.hasError) {
       return ErrorRetryView(
-        message:
-            "Couldn't load your levels. Check your connection and "
-            'try again.',
+        message: l10n.levelsLoadError,
         onRetry: () {
           ref.invalidate(allSubjectsProvider);
           ref.invalidate(progressControllerProvider);
@@ -50,7 +50,7 @@ class LevelsTab extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
       children: [
         Text(
-          'Levels',
+          l10n.levelsTitle,
           style: theme.textTheme.headlineLarge?.copyWith(
             fontWeight: FontWeight.w800,
           ),
@@ -95,6 +95,7 @@ class _CurrentLevelCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(18),
@@ -113,22 +114,22 @@ class _CurrentLevelCard extends StatelessWidget {
                       Row(
                         children: [
                           Text(
-                            'Level ${summary.level}',
+                            l10n.levelsLevel(summary.level),
                             style: theme.textTheme.titleLarge?.copyWith(
                               fontWeight: FontWeight.w800,
                             ),
                           ),
                           const SizedBox(width: 10),
-                          const _Tag(
-                            label: 'CURRENT',
+                          _Tag(
+                            label: l10n.levelsTagCurrent,
                             color: FeedbackColors.correct,
                           ),
                         ],
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${summary.guruedItems} of ${summary.totalItems} '
-                        'items at Guru',
+                        l10n.levelsGuruProgress(
+                            summary.guruedItems, summary.totalItems),
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -153,7 +154,7 @@ class _CurrentLevelCard extends StatelessWidget {
             if (summary.kanji.isNotEmpty) ...[
               const SizedBox(height: 22),
               _GridSection(
-                title: 'KANJI',
+                title: l10n.levelsSectionKanji,
                 count: summary.kanji.length,
                 subjects: summary.kanji,
                 progress: progress,
@@ -162,7 +163,7 @@ class _CurrentLevelCard extends StatelessWidget {
             if (summary.vocabulary.isNotEmpty) ...[
               const SizedBox(height: 20),
               _GridSection(
-                title: 'VOCABULARY',
+                title: l10n.levelsSectionVocabulary,
                 count: summary.vocabulary.length,
                 subjects: summary.vocabulary,
                 progress: progress,
@@ -207,6 +208,7 @@ class _GridSectionState extends State<_GridSection> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final unlocked = widget.subjects.where((s) => !_locked(s)).toList();
     final locked = widget.subjects.where(_locked).toList();
 
@@ -253,7 +255,9 @@ class _GridSectionState extends State<_GridSection> {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    _showLocked ? 'Hide locked' : '${locked.length} locked',
+                    _showLocked
+                        ? l10n.levelsHideLocked
+                        : l10n.levelsLockedCount(locked.length),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                       fontWeight: FontWeight.w600,
@@ -301,28 +305,29 @@ class _CompactLevelCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final completed = summary.unlocked && !summary.isCurrent;
 
     final (IconData icon, Color iconColor, String subtitle) = switch (summary) {
       _ when summary.isPro => (
         Icons.workspace_premium_rounded,
         AppTheme.brand,
-        'Tanuki Pro · unlock every level of kanji & vocab',
+        l10n.levelsProSubtitle,
       ),
       _ when completed => (
         Icons.check_circle_rounded,
         FeedbackColors.correct,
-        'Completed · all ${summary.totalKanji} kanji at Guru',
+        l10n.levelsCompletedSubtitle(summary.totalKanji),
       ),
       _ when summary.level == currentLevel + 1 => (
         Icons.lock_outline_rounded,
         theme.colorScheme.onSurfaceVariant,
-        'Guru all Level $currentLevel kanji to unlock',
+        l10n.levelsUnlockSubtitle(currentLevel),
       ),
       _ => (
         Icons.lock_outline_rounded,
         theme.colorScheme.onSurfaceVariant,
-        'Complete the previous level',
+        l10n.levelsCompletePrevious,
       ),
     };
 
@@ -347,7 +352,7 @@ class _CompactLevelCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Level ${summary.level}',
+                    l10n.levelsLevel(summary.level),
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),

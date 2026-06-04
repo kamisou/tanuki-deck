@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../../l10n/app_localizations.dart';
 import '../application/auth_providers.dart';
 
 /// Gates the app behind authentication. Offers Google sign-in only — there is
@@ -12,6 +13,7 @@ class SignInScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final auth = ref.watch(authControllerProvider);
     final controller = ref.read(authControllerProvider.notifier);
     final busy = auth.isLoading;
@@ -19,7 +21,7 @@ class SignInScreen extends ConsumerWidget {
     ref.listen(authControllerProvider, (_, next) {
       if (next.hasError && !next.isLoading) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Sign-in failed: ${next.error}')),
+          SnackBar(content: Text(l10n.signInFailed('${next.error}'))),
         );
       }
     });
@@ -42,15 +44,14 @@ class SignInScreen extends ConsumerWidget {
                       ?.copyWith(fontWeight: FontWeight.w800)),
               const SizedBox(height: 8),
               Text(
-                'Sign in to learn kanji & vocabulary and keep your progress in '
-                'sync across devices.',
+                l10n.signInSubtitle,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant, height: 1.45),
               ),
               const Spacer(),
               _ProviderButton(
-                label: 'Continue with Google',
+                label: l10n.signInContinueGoogle,
                 icon: Icons.g_mobiledata_rounded,
                 onPressed: busy ? null : controller.signInWithGoogle,
               ),
@@ -69,7 +70,7 @@ class SignInScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                'By continuing you agree to our Terms & Privacy Policy.',
+                l10n.signInTerms,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall
                     ?.copyWith(color: theme.colorScheme.onSurfaceVariant),

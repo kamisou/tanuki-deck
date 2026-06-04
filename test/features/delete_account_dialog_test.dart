@@ -99,7 +99,7 @@ const _fakeCatalogue = <Subject>[
     type: SubjectType.kanji,
     level: 1,
     characters: '一',
-    meanings: ['one'],
+    meanings: {'en': ['one']},
     lessonPosition: 1,
   ),
 ];

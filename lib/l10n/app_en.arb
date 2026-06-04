@@ -1,0 +1,163 @@
+{
+  "@@locale": "en",
+
+  "commonCancel": "Cancel",
+  "commonDelete": "Delete",
+  "commonContinue": "Continue",
+  "commonBack": "Back",
+  "commonNext": "Next",
+  "commonFinish": "Finish",
+
+  "navHome": "Home",
+  "navLevels": "Levels",
+
+  "accountSignOut": "Sign out",
+  "accountDeleteAccount": "Delete account",
+  "deleteAccountTitle": "Delete account?",
+  "deleteAccountBody": "This permanently erases your account and all your learning progress. This cannot be undone.\n\nIf you have an active Google Play subscription, cancel it separately in Google Play — deleting your account is not a refund and does not stop future charges.",
+  "deleteAccountFailed": "Couldn't delete your account. Please try again.",
+
+  "dashboardLoadError": "Couldn't load your dashboard. Check your connection and try again.",
+  "dashboardStreakAlive": "Keep the streak alive",
+  "dashboardStreakBuild": "Build your streak today",
+  "dashboardReviewsReady": "REVIEWS READY",
+  "dashboardAllCaughtUp": "ALL CAUGHT UP",
+  "dashboardItemsDueNow": "items due now",
+  "dashboardNoReviewsDue": "No reviews due — check back soon.",
+  "dashboardStartSession": "Start session",
+  "dashboardLessonsUnlocked": "lessons unlocked",
+  "dashboardToLevel": "To Level {level}",
+  "@dashboardToLevel": {
+    "placeholders": { "level": { "type": "int" } }
+  },
+  "dashboardGuruEveryItem": "Guru every item",
+  "dashboardYourCollection": "YOUR COLLECTION",
+  "dashboardItemsCount": "{total} items",
+  "@dashboardItemsCount": {
+    "placeholders": { "total": { "type": "int" } }
+  },
+  "dashboardCompleteLessonToStart": "Complete a lesson to start your collection.",
+  "dashboardThisWeek": "THIS WEEK",
+  "dashboardWeekReviews": "{count} reviews",
+  "@dashboardWeekReviews": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "dashboardUnlockLevel": "Unlock Level {level} and beyond",
+  "@dashboardUnlockLevel": {
+    "placeholders": { "level": { "type": "int" } }
+  },
+  "dashboardFreeLevels": "Levels 1–{maxFree} are free. Subscribe to continue.",
+  "@dashboardFreeLevels": {
+    "placeholders": { "maxFree": { "type": "int" } }
+  },
+
+  "lessonsTitle": "Lessons",
+  "lessonsNoneAvailable": "No lessons available right now.",
+  "lessonsNewKanji": "NEW KANJI",
+  "lessonsNewVocabulary": "NEW VOCABULARY",
+  "lessonsSaveFailed": "Couldn't save your lessons. Check your connection and tap Finish again.",
+  "lessonsSaved": "Lessons added! They'll appear in reviews soon.",
+  "lessonsDetailMeaning": "MEANING",
+  "lessonsDetailReading": "READING",
+  "lessonsQuizMeaningAndReading": "You'll be quizzed on meaning and reading.",
+  "lessonsQuizMeaning": "You'll be quizzed on meaning.",
+
+  "reviewsLeft": "{count} left",
+  "@reviewsLeft": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "reviewsTaskMeaning": "Meaning",
+  "reviewsTaskReading": "Reading",
+  "reviewsAnswerLabel": "ANSWER",
+  "reviewsHintReturnsLater": "Item returns later this session · ↵ to continue",
+  "reviewsHintCorrect": "Correct · ↵ to continue",
+  "reviewsHintCheck": "Press ↵ to check",
+  "reviewsFieldHintReading": "reading — kana or rōmaji",
+  "reviewsFieldHintMeaning": "meaning in English",
+  "reviewsSummaryComplete": "Session complete",
+  "reviewsSummaryStats": "{count} items · {pct}% accuracy",
+  "@reviewsSummaryStats": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "pct": { "type": "int" }
+    }
+  },
+  "reviewsBackToHome": "Back to home",
+
+  "levelsTitle": "Levels",
+  "levelsLoadError": "Couldn't load your levels. Check your connection and try again.",
+  "levelsLevel": "Level {level}",
+  "@levelsLevel": {
+    "placeholders": { "level": { "type": "int" } }
+  },
+  "levelsTagCurrent": "CURRENT",
+  "levelsGuruProgress": "{gurued} of {total} items at Guru",
+  "@levelsGuruProgress": {
+    "placeholders": {
+      "gurued": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "levelsSectionKanji": "KANJI",
+  "levelsSectionVocabulary": "VOCABULARY",
+  "levelsHideLocked": "Hide locked",
+  "levelsLockedCount": "{count} locked",
+  "@levelsLockedCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "levelsProSubtitle": "Tanuki Pro · unlock every level of kanji & vocab",
+  "levelsCompletedSubtitle": "Completed · all {count} kanji at Guru",
+  "@levelsCompletedSubtitle": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "levelsUnlockSubtitle": "Guru all Level {level} kanji to unlock",
+  "@levelsUnlockSubtitle": {
+    "placeholders": { "level": { "type": "int" } }
+  },
+  "levelsCompletePrevious": "Complete the previous level",
+
+  "paywallTitle": "Go Premium",
+  "paywallLoadError": "Couldn't load subscription details. Check your connection and try again.",
+  "paywallHeadline": "Learn the whole language",
+  "paywallBody": "Levels 1–3 are free. Subscribe to unlock every level, with LLM-graded meanings that accept your own words.",
+  "paywallPricesError": "Couldn't load plan prices. Check your connection and try again.",
+  "paywallPlanMonthly": "Monthly",
+  "paywallPlanYearly": "Yearly",
+  "paywallPerMonth": "{price} / month",
+  "@paywallPerMonth": {
+    "placeholders": { "price": { "type": "String" } }
+  },
+  "paywallPerYear": "{price} / year",
+  "@paywallPerYear": {
+    "placeholders": { "price": { "type": "String" } }
+  },
+  "paywallBestValue": "Best value",
+  "paywallRestore": "Restore purchases",
+  "paywallPurchaseFailed": "Purchase failed: {error}",
+  "@paywallPurchaseFailed": {
+    "placeholders": { "error": { "type": "String" } }
+  },
+  "paywallActive": "Subscription active — all levels unlocked!",
+  "paywallSubscribedTitle": "You're subscribed",
+  "paywallPlanLine": "Plan: {plan} · all levels unlocked",
+  "@paywallPlanLine": {
+    "placeholders": { "plan": { "type": "String" } }
+  },
+
+  "signInSubtitle": "Sign in to learn kanji & vocabulary and keep your progress in sync across devices.",
+  "signInContinueGoogle": "Continue with Google",
+  "signInTerms": "By continuing you agree to our Terms & Privacy Policy.",
+  "signInFailed": "Sign-in failed: {error}",
+  "@signInFailed": {
+    "placeholders": { "error": { "type": "String" } }
+  },
+
+  "srsApprentice": "Apprentice",
+  "srsGuru": "Guru",
+  "srsMaster": "Master",
+  "srsEnlightened": "Enlightened",
+  "srsBurned": "Burned",
+
+  "subjectKanji": "Kanji",
+  "subjectVocabulary": "Vocabulary"
+}

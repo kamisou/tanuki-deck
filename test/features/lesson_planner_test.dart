@@ -13,7 +13,7 @@ void main() {
     type: SubjectType.kanji,
     level: 1,
     characters: '人',
-    meanings: ['person'],
+    meanings: {'en': ['person']},
     lessonPosition: 1,
   );
   const v1 = Subject(
@@ -21,7 +21,7 @@ void main() {
     type: SubjectType.vocabulary,
     level: 1,
     characters: '一人',
-    meanings: ['one person'],
+    meanings: {'en': ['one person']},
     readings: ['ひとり'],
     componentSubjectIds: [1],
     lessonPosition: 2,
@@ -31,7 +31,7 @@ void main() {
     type: SubjectType.kanji,
     level: 2,
     characters: '大',
-    meanings: ['big'],
+    meanings: {'en': ['big']},
     lessonPosition: 3,
   );
   const all = [k1, v1, k2];
