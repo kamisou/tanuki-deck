@@ -242,11 +242,11 @@ class AppLocalizationsPt extends AppLocalizations {
   String get levelsCompletePrevious => 'Conclua o nível anterior';
 
   @override
-  String get levelsAndMore => 'E mais...';
+  String get levelsAndMore => 'Eu ouço um farfalhar...';
 
   @override
   String get levelsAndMoreSubtitle =>
-      'Tanuki Pro · mais kanji e vocabulário serão adicionados! Fique atento!';
+      'Tanuki Pro · mais kanji e vocabulário estão sendo vasculhados! Fique atento!';
 
   @override
   String get levelsEmptyTitle => 'Nenhum nível ainda';

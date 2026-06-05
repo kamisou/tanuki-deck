@@ -115,8 +115,8 @@
     "placeholders": { "level": { "type": "int" } }
   },
   "levelsCompletePrevious": "Complete the previous level",
-  "levelsAndMore": "And More...",
-  "levelsAndMoreSubtitle": "Tanuki Pro · more kanji and vocabulary are being added! Keep tuned!",
+  "levelsAndMore": "I hear some rustling...",
+  "levelsAndMoreSubtitle": "Tanuki Pro · more kanji and vocabulary are being scavenged! Keep tuned!",
   "levelsEmptyTitle": "No levels yet",
   "levelsEmptyBody": "The kanji and vocabulary catalogue is on its way. Check back soon to start learning.",
 

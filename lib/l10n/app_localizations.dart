@@ -497,13 +497,13 @@ abstract class AppLocalizations {
   /// No description provided for @levelsAndMore.
   ///
   /// In en, this message translates to:
-  /// **'And More...'**
+  /// **'I hear some rustling...'**
   String get levelsAndMore;
 
   /// No description provided for @levelsAndMoreSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Tanuki Pro · more kanji and vocabulary are being added! Keep tuned!'**
+  /// **'Tanuki Pro · more kanji and vocabulary are being scavenged! Keep tuned!'**
   String get levelsAndMoreSubtitle;
 
   /// No description provided for @levelsEmptyTitle.

@@ -112,20 +112,20 @@ class LevelsTab extends ConsumerWidget {
             _CompactLevelCard(summary: summary, currentLevel: currentLevel),
             const SizedBox(height: 14),
           ],
-          _CompactCard(
-            icon: Icons.hourglass_bottom_outlined,
-            iconColor: theme.colorScheme.onSurfaceVariant,
-            title: l10n.levelsAndMore,
-            subtitle: l10n.levelsAndMoreSubtitle,
-            textStyle: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
-            subtitleTextStyle: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-              height: 1.3,
-            ),
-          ),
         ],
+        _CompactCard(
+          icon: Icons.hourglass_bottom_outlined,
+          iconColor: theme.colorScheme.onSurfaceVariant,
+          title: l10n.levelsAndMore,
+          subtitle: l10n.levelsAndMoreSubtitle,
+          textStyle: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
+          subtitleTextStyle: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+            height: 1.3,
+          ),
+        ),
       ],
     );
   }
