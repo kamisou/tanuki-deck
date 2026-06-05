@@ -117,6 +117,8 @@
   "levelsCompletePrevious": "Complete the previous level",
   "levelsAndMore": "And More...",
   "levelsAndMoreSubtitle": "Tanuki Pro · more kanji and vocabulary are being added! Keep tuned!",
+  "levelsEmptyTitle": "No levels yet",
+  "levelsEmptyBody": "The kanji and vocabulary catalogue is on its way. Check back soon to start learning.",
 
   "paywallTitle": "Go Premium",
   "paywallLoadError": "Couldn't load subscription details. Check your connection and try again.",

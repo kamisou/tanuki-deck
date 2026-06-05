@@ -43,6 +43,39 @@ class LevelsTab extends ConsumerWidget {
       return const Center(child: CircularProgressIndicator());
     }
 
+    if (summaries.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.all(40),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.school_outlined,
+              size: 56,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(height: 18),
+            Text(
+              l10n.levelsEmptyTitle,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              l10n.levelsEmptyBody,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                height: 1.4,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     final standard = summaries.where((s) => !s.isPro).toList();
     final pro = summaries.where((s) => s.isPro).toList();
 

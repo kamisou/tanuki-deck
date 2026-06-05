@@ -506,6 +506,18 @@ abstract class AppLocalizations {
   /// **'Tanuki Pro · more kanji and vocabulary are being added! Keep tuned!'**
   String get levelsAndMoreSubtitle;
 
+  /// No description provided for @levelsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No levels yet'**
+  String get levelsEmptyTitle;
+
+  /// No description provided for @levelsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The kanji and vocabulary catalogue is on its way. Check back soon to start learning.'**
+  String get levelsEmptyBody;
+
   /// No description provided for @paywallTitle.
   ///
   /// In en, this message translates to:

@@ -75,6 +75,8 @@
   "levelsCompletePrevious": "Conclua o nível anterior",
   "levelsAndMore": "E mais...",
   "levelsAndMoreSubtitle": "Tanuki Pro · mais kanji e vocabulário serão adicionados! Fique atento!",
+  "levelsEmptyTitle": "Nenhum nível ainda",
+  "levelsEmptyBody": "O catálogo de kanji e vocabulário está a caminho. Volte em breve para começar a aprender.",
 
   "paywallTitle": "Seja Premium",
   "paywallLoadError": "Não foi possível carregar os detalhes da assinatura. Verifique sua conexão e tente novamente.",

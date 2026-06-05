@@ -247,6 +247,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Tanuki Pro · more kanji and vocabulary are being added! Keep tuned!';
 
   @override
+  String get levelsEmptyTitle => 'No levels yet';
+
+  @override
+  String get levelsEmptyBody =>
+      'The kanji and vocabulary catalogue is on its way. Check back soon to start learning.';
+
+  @override
   String get paywallTitle => 'Go Premium';
 
   @override
