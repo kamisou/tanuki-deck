@@ -84,11 +84,14 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
     final state = ref.watch(reviewSessionControllerProvider);
 
     if (state.isFinished) {
-      return Scaffold(body: SafeArea(child: _Summary(state: state)));
+      return Scaffold(
+        body: SafeArea(child: _Summary(state: state)),
+      );
     }
 
     final subject = state.currentSubject!;
-    final stageCategory = ref
+    final stageCategory =
+        ref
             .watch(progressControllerProvider)
             .valueOrNull?[subject.id]
             ?.stage
@@ -185,11 +188,13 @@ class _ReviewTopBar extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 14),
-          Text(l10n.reviewsLeft(remaining),
-              style: theme.textTheme.titleSmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w700,
-              )),
+          Text(
+            l10n.reviewsLeft(remaining),
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         ],
       ),
     );
@@ -258,20 +263,28 @@ class _ReviewCard extends StatelessWidget {
                       height: 10,
                       width: 10,
                       decoration: BoxDecoration(
-                          color: stageColor, shape: BoxShape.circle),
+                        color: stageColor,
+                        shape: BoxShape.circle,
+                      ),
                     ),
                     const SizedBox(width: 8),
-                    Text(srsCategoryLabel(stageCategory, l10n),
-                        style: theme.textTheme.titleSmall?.copyWith(
-                            color: stageColor, fontWeight: FontWeight.w700)),
+                    Text(
+                      srsCategoryLabel(stageCategory, l10n),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: stageColor,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ],
                 ),
-                Text(subjectLabel(subject.type, l10n).toUpperCase(),
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.2,
-                    )),
+                Text(
+                  subjectLabel(subject.type, l10n).toUpperCase(),
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.2,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 24),
@@ -288,7 +301,9 @@ class _ReviewCard extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             _TaskPill(
-              label: isReading ? l10n.reviewsTaskReading : l10n.reviewsTaskMeaning,
+              label: isReading
+                  ? l10n.reviewsTaskReading
+                  : l10n.reviewsTaskMeaning,
               color: taskColor,
             ),
             if (wrong) ...[
@@ -300,23 +315,28 @@ class _ReviewCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(l10n.reviewsAnswerLabel,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.4,
-                        )),
+                    Text(
+                      l10n.reviewsAnswerLabel,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.4,
+                      ),
+                    ),
                     const SizedBox(height: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 8),
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
                       decoration: BoxDecoration(
                         color: AppTheme.brand.withValues(alpha: 0.16),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
                         _expectedAnswer(
-                            resolveLanguageCode(Localizations.localeOf(context))),
+                          resolveLanguageCode(Localizations.localeOf(context)),
+                        ),
                         style: const TextStyle(
                           color: AppTheme.brand,
                           fontWeight: FontWeight.w700,
@@ -355,12 +375,14 @@ class _TaskPill extends StatelessWidget {
         color: color,
         borderRadius: BorderRadius.circular(20),
       ),
-      child: Text(label,
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w700,
-            fontSize: 15,
-          )),
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.w700,
+          fontSize: 15,
+        ),
+      ),
     );
   }
 }
@@ -400,8 +422,8 @@ class _AnswerBar extends StatelessWidget {
     final accent = wrong
         ? FeedbackColors.incorrect
         : correct
-            ? FeedbackColors.correct
-            : (isReading ? theme.colorScheme.secondary : AppTheme.brand);
+        ? FeedbackColors.correct
+        : (isReading ? theme.colorScheme.secondary : AppTheme.brand);
 
     final String hint;
     if (wrong) {
@@ -448,7 +470,8 @@ class _AnswerBar extends StatelessWidget {
                               controller.value = TextEditingValue(
                                 text: converted,
                                 selection: TextSelection.collapsed(
-                                    offset: converted.length),
+                                  offset: converted.length,
+                                ),
                               );
                             }
                           }
@@ -456,8 +479,9 @@ class _AnswerBar extends StatelessWidget {
                     inputFormatters: isReading
                         ? null
                         : [LengthLimitingTextInputFormatter(60)],
-                    style: theme.textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w600),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                     decoration: InputDecoration(
                       filled: fieldFill != null,
                       fillColor: fieldFill,
@@ -477,12 +501,16 @@ class _AnswerBar extends StatelessWidget {
                         borderSide: BorderSide(color: accent, width: 2),
                       ),
                       suffixIcon: wrong
-                          ? const Icon(Icons.close_rounded,
-                              color: FeedbackColors.incorrect)
+                          ? const Icon(
+                              Icons.close_rounded,
+                              color: FeedbackColors.incorrect,
+                            )
                           : (correct
-                              ? const Icon(Icons.check_rounded,
-                                  color: FeedbackColors.correct)
-                              : null),
+                                ? const Icon(
+                                    Icons.check_rounded,
+                                    color: FeedbackColors.correct,
+                                  )
+                                : null),
                     ),
                   ),
                 ),
@@ -496,9 +524,12 @@ class _AnswerBar extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          Text(hint,
-              style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant)),
+          Text(
+            hint,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
         ],
       ),
     );
@@ -531,7 +562,9 @@ class _SubmitButton extends StatelessWidget {
               ? const Padding(
                   padding: EdgeInsets.all(18),
                   child: CircularProgressIndicator(
-                      strokeWidth: 2, color: Colors.white),
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
                 )
               : const Icon(Icons.arrow_forward_rounded, color: Colors.white),
         ),
@@ -560,7 +593,7 @@ class _AiGradientBorder extends StatefulWidget {
 }
 
 class _AiGradientBorderState extends State<_AiGradientBorder>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   // One full sweep rotation per cycle; the fade controls border opacity so the
   // ring eases in/out instead of popping.
   late final AnimationController _spin = AnimationController(
@@ -650,9 +683,9 @@ class _AiBorderPainter extends CustomPainter {
   // A `shader` overrides `Paint.color`, so opacity has to be baked into the
   // gradient stops themselves.
   Shader _shader(Rect rect, double alpha) => SweepGradient(
-        colors: [for (final c in colors) c.withValues(alpha: alpha)],
-        transform: GradientRotation(rotation),
-      ).createShader(rect);
+    colors: [for (final c in colors) c.withValues(alpha: alpha)],
+    transform: GradientRotation(rotation),
+  ).createShader(rect);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -703,13 +736,19 @@ class _Summary extends StatelessWidget {
           children: [
             const Text('🎉', style: TextStyle(fontSize: 64)),
             const SizedBox(height: 16),
-            Text(l10n.reviewsSummaryComplete,
-                style: theme.textTheme.headlineSmall
-                    ?.copyWith(fontWeight: FontWeight.w700)),
+            Text(
+              l10n.reviewsSummaryComplete,
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
             const SizedBox(height: 8),
-            Text(l10n.reviewsSummaryStats(state.completedItems, pct),
-                style: theme.textTheme.bodyLarge
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            Text(
+              l10n.reviewsSummaryStats(state.completedItems, pct),
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
             const SizedBox(height: 28),
             SizedBox(
               width: double.infinity,

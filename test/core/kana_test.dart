@@ -50,5 +50,11 @@ void main() {
     test('routes apostrophe-disambiguated romaji through the converter', () {
       expect(normalizeReading("shin'ya"), 'しんや');
     });
+
+    test('does not gemination-collapse repeated kana (regression: いつつ)', () {
+      expect(normalizeReading('いつつ'), 'いつつ');
+      expect(normalizeReading('みっつ'), 'みっつ');
+      expect(normalizeReading('はっぱ'), 'はっぱ');
+    });
   });
 }
