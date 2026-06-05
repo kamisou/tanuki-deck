@@ -14,7 +14,7 @@ class LessonSessionState {
     required this.committed,
   });
 
-  /// The subjects being introduced this session, in curated order.
+  /// The subjects being introduced this session, in shuffled order.
   final List<Subject> batch;
 
   /// Index of the card currently shown.
@@ -40,7 +40,11 @@ class LessonSessionState {
 class LessonSessionController extends AutoDisposeNotifier<LessonSessionState> {
   @override
   LessonSessionState build() {
-    final available = ref.read(availableLessonsProvider);
+    // Shuffle the available pool before slicing the batch so neither which
+    // subjects appear nor their order is predictable from session to session.
+    // Safe to shuffle freely: availableLessons only surfaces subjects whose
+    // prerequisites are already met, so every item is independently learnable.
+    final available = [...ref.read(availableLessonsProvider)]..shuffle();
     final batch = available.take(kLessonBatchSize).toList();
     return LessonSessionState(batch: batch, index: 0, committed: false);
   }
