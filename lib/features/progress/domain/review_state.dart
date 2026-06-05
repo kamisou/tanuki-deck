@@ -78,36 +78,6 @@ class ReviewState extends Equatable {
     );
   }
 
-  Map<String, dynamic> toJson() => {
-        'subjectId': subjectId,
-        'stage': stage.position,
-        'startedAt': startedAt.toIso8601String(),
-        'availableAt': availableAt?.toIso8601String(),
-        'passedAt': passedAt?.toIso8601String(),
-        'burnedAt': burnedAt?.toIso8601String(),
-        'meaningCorrect': meaningCorrect,
-        'meaningIncorrect': meaningIncorrect,
-        'readingCorrect': readingCorrect,
-        'readingIncorrect': readingIncorrect,
-      };
-
-  factory ReviewState.fromJson(Map<String, dynamic> json) {
-    DateTime? parse(Object? v) =>
-        v == null ? null : DateTime.parse(v as String);
-    return ReviewState(
-      subjectId: json['subjectId'] as int,
-      stage: SrsStage.fromPosition(json['stage'] as int),
-      startedAt: DateTime.parse(json['startedAt'] as String),
-      availableAt: parse(json['availableAt']),
-      passedAt: parse(json['passedAt']),
-      burnedAt: parse(json['burnedAt']),
-      meaningCorrect: json['meaningCorrect'] as int? ?? 0,
-      meaningIncorrect: json['meaningIncorrect'] as int? ?? 0,
-      readingCorrect: json['readingCorrect'] as int? ?? 0,
-      readingIncorrect: json['readingIncorrect'] as int? ?? 0,
-    );
-  }
-
   @override
   List<Object?> get props => [
         subjectId,

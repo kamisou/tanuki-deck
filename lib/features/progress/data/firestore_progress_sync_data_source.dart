@@ -1,12 +1,14 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../../core/srs/srs_stage.dart';
 import '../domain/review_state.dart';
 import 'progress_sync_data_source.dart';
 
 /// Syncs the learner's progress to Cloud Firestore, scoped to one signed-in user.
 ///
 /// Each [ReviewState] is stored as a document at
-/// `users/{userId}/progress/{subjectId}`, serialised via [ReviewState.toJson].
+/// `users/{userId}/progress/{subjectId}`. Dates are stored as native Firestore
+/// [Timestamp] fields so they are queryable and orderable server-side.
 class FirestoreProgressSyncDataSource implements ProgressSyncDataSource {
   FirestoreProgressSyncDataSource(this._firestore, this.userId);
 
@@ -20,11 +22,43 @@ class FirestoreProgressSyncDataSource implements ProgressSyncDataSource {
   Future<List<ReviewState>?> pull() async {
     final snapshot = await _progress.get();
     if (snapshot.docs.isEmpty) return null;
-    return snapshot.docs.map((d) => ReviewState.fromJson(d.data())).toList();
+    return snapshot.docs.map((d) => _fromDocument(d.data())).toList();
   }
 
   @override
   Future<void> push(ReviewState state) async {
-    await _progress.doc('${state.subjectId}').set(state.toJson());
+    await _progress.doc('${state.subjectId}').set(_toDocument(state));
   }
+
+  Map<String, dynamic> _toDocument(ReviewState state) => {
+        'subjectId': state.subjectId,
+        'stage': state.stage.position,
+        'startedAt': Timestamp.fromDate(state.startedAt),
+        'availableAt': _toTimestamp(state.availableAt),
+        'passedAt': _toTimestamp(state.passedAt),
+        'burnedAt': _toTimestamp(state.burnedAt),
+        'meaningCorrect': state.meaningCorrect,
+        'meaningIncorrect': state.meaningIncorrect,
+        'readingCorrect': state.readingCorrect,
+        'readingIncorrect': state.readingIncorrect,
+      };
+
+  ReviewState _fromDocument(Map<String, dynamic> json) => ReviewState(
+        subjectId: json['subjectId'] as int,
+        stage: SrsStage.fromPosition(json['stage'] as int),
+        startedAt: _toDate(json['startedAt'])!,
+        availableAt: _toDate(json['availableAt']),
+        passedAt: _toDate(json['passedAt']),
+        burnedAt: _toDate(json['burnedAt']),
+        meaningCorrect: json['meaningCorrect'] as int? ?? 0,
+        meaningIncorrect: json['meaningIncorrect'] as int? ?? 0,
+        readingCorrect: json['readingCorrect'] as int? ?? 0,
+        readingIncorrect: json['readingIncorrect'] as int? ?? 0,
+      );
+
+  static Timestamp? _toTimestamp(DateTime? date) =>
+      date == null ? null : Timestamp.fromDate(date);
+
+  static DateTime? _toDate(Object? value) =>
+      value == null ? null : (value as Timestamp).toDate();
 }
