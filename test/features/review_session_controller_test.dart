@@ -64,7 +64,6 @@ void main() {
     characters: '水',
     meanings: {'en': ['water']},
     readings: ['みず'],
-    lessonPosition: 1,
   );
 
   ProviderContainer makeContainer({List<Override> overrides = const []}) {

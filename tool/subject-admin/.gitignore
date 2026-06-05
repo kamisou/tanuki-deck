@@ -1,0 +1,5 @@
+node_modules/
+# Never commit a service-account key, wherever it lands.
+serviceAccount*.json
+*-service-account*.json
+*.key.json

@@ -33,7 +33,8 @@ lib/
 - **Level unlock**: Guru-ing *all kanji* in a level unlocks the next level.
 - **Prerequisite gating**: a vocabulary word is locked until its component kanji
   have been learned.
-- **Prioritisation**: available lessons are ordered by a curated `lessonPosition`.
+- **Prioritisation**: available lessons are ordered by level, then by catalogue
+  order (`Subject.id`) within a level.
 
 ## Seams
 

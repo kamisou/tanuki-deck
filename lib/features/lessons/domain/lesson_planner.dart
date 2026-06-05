@@ -8,8 +8,8 @@ import '../../subjects/domain/subject.dart';
 ///  - **Level unlock:** Guru-ing *all kanji* in a level unlocks the next level.
 ///  - **Prerequisite gating:** a vocabulary word is locked until all of its
 ///    component kanji have been learned (lesson completed).
-///  - **Prioritisation:** available lessons are ordered by their curated
-///    [Subject.lessonPosition].
+///  - **Prioritisation:** available lessons are ordered by level, then by
+///    their catalogue order ([Subject.id]) within a level.
 class LessonPlanner {
   const LessonPlanner();
 
@@ -59,7 +59,10 @@ class LessonPlanner {
       if (s.level > effectiveCeiling) return false;
       return prerequisitesMet(s, progress);
     }).toList()
-      ..sort((a, b) => a.lessonPosition.compareTo(b.lessonPosition));
+      ..sort((a, b) {
+        final byLevel = a.level.compareTo(b.level);
+        return byLevel != 0 ? byLevel : a.id.compareTo(b.id);
+      });
     return lessons;
   }
 

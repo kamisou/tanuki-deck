@@ -14,7 +14,9 @@ rules_version = '2';
 // writes (progress, activity) are therefore enumerated explicitly instead.
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Read-only catalogue of learnable subjects.
+    // Read-only catalogue of learnable subjects. Authored out-of-band by the
+    // local admin tool (tool/subject-admin), which writes through the Admin SDK
+    // and so bypasses these rules — clients never get write access.
     match /subjects/{subject} {
       allow read: if request.auth != null;
     }

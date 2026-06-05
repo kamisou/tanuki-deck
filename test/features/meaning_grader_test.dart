@@ -11,7 +11,6 @@ void main() {
     level: 1,
     characters: '人',
     meanings: {'en': ['person']},
-    lessonPosition: 1,
   );
 
   const water = Subject(
@@ -21,7 +20,6 @@ void main() {
     characters: '水',
     meanings: {'en': ['water']},
     readings: ['みず'],
-    lessonPosition: 2,
   );
 
   /// Builds a grader whose model is replaced by a canned JSON response, and
@@ -59,6 +57,23 @@ void main() {
       // Case- and whitespace-insensitive against the accepted meaning.
       final grade = await fixture.grader
           .grade(subject: person, answer: '  PERSON ', languageCode: 'en');
+      expect(grade.accepted, isTrue);
+      expect(fixture.prompts, isEmpty);
+    });
+
+    test('accent differences match locally without calling the model',
+        () async {
+      const coracao = Subject(
+        id: 6,
+        type: SubjectType.kanji,
+        level: 1,
+        characters: '心',
+        meanings: {'pt': ['coração']},
+      );
+      final fixture = graderReturning('{"accepted": false}');
+      // Answer without the accent still matches the accented meaning.
+      final grade = await fixture.grader
+          .grade(subject: coracao, answer: 'coracao', languageCode: 'pt');
       expect(grade.accepted, isTrue);
       expect(fixture.prompts, isEmpty);
     });

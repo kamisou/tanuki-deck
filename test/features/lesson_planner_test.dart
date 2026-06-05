@@ -14,7 +14,6 @@ void main() {
     level: 1,
     characters: '人',
     meanings: {'en': ['person']},
-    lessonPosition: 1,
   );
   const v1 = Subject(
     id: 101,
@@ -24,7 +23,6 @@ void main() {
     meanings: {'en': ['one person']},
     readings: ['ひとり'],
     componentSubjectIds: [1],
-    lessonPosition: 2,
   );
   const k2 = Subject(
     id: 2,
@@ -32,7 +30,6 @@ void main() {
     level: 2,
     characters: '大',
     meanings: {'en': ['big']},
-    lessonPosition: 3,
   );
   const all = [k1, v1, k2];
 
@@ -75,7 +72,7 @@ void main() {
         progress: progress,
         maxAccessibleLevel: 3,
       );
-      // Curated order: vocab (pos 2) then the newly-unlocked level-2 kanji (pos 3).
+      // Ordered by level: the level-1 vocab, then the newly-unlocked level-2 kanji.
       expect(lessons.map((s) => s.id), [101, 2]);
     });
   });

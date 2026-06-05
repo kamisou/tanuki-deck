@@ -65,7 +65,6 @@ const _fakeCatalogue = <Subject>[
     level: 1,
     characters: '一',
     meanings: {'en': ['one']},
-    lessonPosition: 1,
   ),
   Subject(
     id: 101,
@@ -75,7 +74,6 @@ const _fakeCatalogue = <Subject>[
     meanings: {'en': ['one thing']},
     readings: ['ひとつ'],
     componentSubjectIds: [1],
-    lessonPosition: 2,
   ),
 ];
 

@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Subject Admin · 日本語</title>
+    <style>
+      :root {
+        --bg: #0f1115;
+        --card: #181b22;
+        --line: #2a2f3a;
+        --text: #e7e9ee;
+        --muted: #9aa3b2;
+        --brand: #ff7a59;
+        --ok: #3fb27f;
+        --err: #e5616a;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 15px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      }
+      main { max-width: 640px; margin: 0 auto; padding: 32px 20px 80px; }
+      h1 { font-size: 22px; margin: 0 0 4px; }
+      .sub { color: var(--muted); margin: 0 0 24px; font-size: 13px; }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 20px;
+      }
+      label { display: block; font-size: 12px; color: var(--muted); margin: 0 0 6px; font-weight: 600; letter-spacing: 0.3px; }
+      .field { margin-bottom: 16px; }
+      .row { display: flex; gap: 14px; }
+      .row > .field { flex: 1; }
+      input, select {
+        width: 100%;
+        padding: 10px 12px;
+        background: #11141a;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        color: var(--text);
+        font: inherit;
+      }
+      input:focus, select:focus { outline: none; border-color: var(--brand); }
+      .hint { font-size: 11px; color: var(--muted); margin-top: 5px; }
+      .chars { font-size: 22px; }
+      button {
+        width: 100%;
+        margin-top: 6px;
+        padding: 12px;
+        background: var(--brand);
+        color: #1a1206;
+        border: 0;
+        border-radius: 10px;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button:disabled { opacity: 0.5; cursor: default; }
+      #status { min-height: 20px; margin: 12px 0 0; font-size: 13px; }
+      #status.ok { color: var(--ok); }
+      #status.err { color: var(--err); }
+      h2 { font-size: 12px; color: var(--muted); letter-spacing: 0.4px; margin: 28px 0 10px; }
+      ul#log { list-style: none; margin: 0; padding: 0; }
+      #log li {
+        display: flex; align-items: baseline; gap: 10px;
+        padding: 8px 12px; border: 1px solid var(--line); border-radius: 9px; margin-bottom: 8px;
+        background: var(--card);
+      }
+      #log .id { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; }
+      #log .ch { font-size: 18px; }
+      #log .ty { color: var(--muted); font-size: 11px; margin-left: auto; text-transform: uppercase; letter-spacing: 0.5px; }
+      .vocab-only[hidden] { display: none; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Subject Admin</h1>
+      <p class="sub">Writes straight to Firestore <code>subjects/</code> via the Admin SDK.</p>
+
+      <form id="form" class="card" autocomplete="off">
+        <div class="row">
+          <div class="field">
+            <label for="type">Type</label>
+            <select id="type">
+              <option value="kanji">kanji</option>
+              <option value="vocabulary">vocabulary</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="id">ID (doc key)</label>
+            <input id="id" type="number" min="1" inputmode="numeric" />
+          </div>
+          <div class="field">
+            <label for="level">Level</label>
+            <input id="level" type="number" min="1" value="1" inputmode="numeric" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="characters">Characters</label>
+          <input id="characters" class="chars" type="text" placeholder="火" />
+        </div>
+
+        <div class="field">
+          <label for="meaningsEn">Meanings — English</label>
+          <input id="meaningsEn" type="text" placeholder="fire, flame" />
+          <div class="hint">Comma-separated. Primary meaning first.</div>
+        </div>
+
+        <div class="field">
+          <label for="meaningsPt">Meanings — Portuguese <span style="font-weight:400">(optional)</span></label>
+          <input id="meaningsPt" type="text" placeholder="fogo, chama" />
+        </div>
+
+        <div class="field vocab-only" hidden>
+          <label for="readings">Readings (hiragana)</label>
+          <input id="readings" type="text" placeholder="か, ひ" />
+          <div class="hint">Comma-separated. Vocabulary is quizzed on reading; kanji are not.</div>
+        </div>
+
+        <div class="field vocab-only" hidden>
+          <label for="components">Component subject IDs</label>
+          <input id="components" type="text" placeholder="201, 202" />
+          <div class="hint">Comma-separated kanji IDs this word is built from (prerequisites).</div>
+        </div>
+
+        <button id="submit" type="submit">Add &amp; next</button>
+        <p id="status"></p>
+      </form>
+
+      <h2>Added this session</h2>
+      <ul id="log"></ul>
+    </main>
+
+    <script type="module">
+      const $ = (id) => document.getElementById(id);
+      const form = $('form');
+      const els = {
+        type: $('type'), id: $('id'), level: $('level'), characters: $('characters'),
+        en: $('meaningsEn'), pt: $('meaningsPt'), readings: $('readings'),
+        components: $('components'), submit: $('submit'), status: $('status'), log: $('log'),
+      };
+
+      const csv = (s) => s.split(',').map((x) => x.trim()).filter(Boolean);
+
+      function syncVocabFields() {
+        const isVocab = els.type.value === 'vocabulary';
+        for (const node of document.querySelectorAll('.vocab-only')) node.hidden = !isVocab;
+      }
+      els.type.addEventListener('change', syncVocabFields);
+
+      function setStatus(msg, kind) {
+        els.status.textContent = msg;
+        els.status.className = kind ?? '';
+      }
+
+      async function loadNextId() {
+        try {
+          const res = await fetch('/api/next-id');
+          const { nextId } = await res.json();
+          if (!els.id.value) els.id.value = nextId;
+        } catch {
+          setStatus('Could not reach the server. Is it running?', 'err');
+        }
+      }
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const meanings = {};
+        const en = csv(els.en.value);
+        const pt = csv(els.pt.value);
+        if (en.length) meanings.en = en;
+        if (pt.length) meanings.pt = pt;
+
+        const payload = {
+          id: Number(els.id.value),
+          type: els.type.value,
+          level: Number(els.level.value),
+          characters: els.characters.value.trim(),
+          meanings,
+          readings: els.type.value === 'vocabulary' ? csv(els.readings.value) : [],
+          componentSubjectIds:
+            els.type.value === 'vocabulary' ? csv(els.components.value).map(Number) : [],
+        };
+
+        els.submit.disabled = true;
+        setStatus('Saving…');
+        try {
+          const res = await fetch('/api/subjects', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            setStatus(`✗ ${data.error}`, 'err');
+            return;
+          }
+
+          const li = document.createElement('li');
+          li.innerHTML =
+            `<span class="id">#${data.id}</span>` +
+            `<span class="ch">${data.characters}</span>` +
+            `<span class="ty">${payload.type}</span>`;
+          els.log.prepend(li);
+          setStatus(`✓ Saved ${data.characters} (#${data.id})`, 'ok');
+
+          // Keep type & level for rapid runs; clear the rest and advance the id.
+          els.id.value = data.nextId;
+          els.characters.value = '';
+          els.en.value = '';
+          els.pt.value = '';
+          els.readings.value = '';
+          els.components.value = '';
+          els.characters.focus();
+        } catch {
+          setStatus('✗ Request failed — check the server console.', 'err');
+        } finally {
+          els.submit.disabled = false;
+        }
+      });
+
+      syncVocabFields();
+      loadNextId();
+      els.characters.focus();
+    </script>
+  </body>
+</html>

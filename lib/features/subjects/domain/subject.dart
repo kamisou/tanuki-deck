@@ -15,7 +15,6 @@ class Subject extends Equatable {
     required this.level,
     required this.characters,
     required this.meanings,
-    required this.lessonPosition,
     this.readings = const [],
     this.componentSubjectIds = const [],
   });
@@ -40,9 +39,6 @@ class Subject extends Equatable {
 
   /// Component kanji [Subject.id]s for a vocabulary word — its prerequisites.
   final List<int> componentSubjectIds;
-
-  /// Curated ordering used by the lesson planner to prioritise lessons.
-  final int lessonPosition;
 
   /// Accepted meanings for [lang], falling back to `'en'` then any available
   /// language. Empty only if the subject has no meanings at all.

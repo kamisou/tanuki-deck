@@ -1,0 +1,13 @@
+{
+  "name": "subject-admin",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "description": "Local catalogue authoring panel. Writes subjects to Firestore via the Firebase Admin SDK (bypasses security rules).",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.7.0"
+  }
+}

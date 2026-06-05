@@ -12,7 +12,6 @@ void main() {
     characters: '日本',
     meanings: {'en': ['japan']},
     readings: ['にほん', 'にっぽん'],
-    lessonPosition: 1,
   );
 
   test('accepts romaji matching an accepted reading', () {

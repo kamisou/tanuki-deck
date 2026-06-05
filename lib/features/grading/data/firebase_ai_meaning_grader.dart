@@ -80,17 +80,53 @@ class FirebaseAiMeaningGrader implements MeaningGrader {
     return parseGrade(json);
   }
 
-  /// Whether [answer] matches one of the [meanings] after case-folding and
-  /// collapsing whitespace. The deterministic shortcut the fast path in [grade]
-  /// uses.
+  /// Whether [answer] matches one of the [meanings] after case-folding, folding
+  /// Latin diacritics and collapsing whitespace. The deterministic shortcut the
+  /// fast path in [grade] uses.
   static bool matchesAcceptedMeaning(List<String> meanings, String answer) {
     final normalized = _normalizeMeaning(answer);
     if (normalized.isEmpty) return false;
     return meanings.any((m) => _normalizeMeaning(m) == normalized);
   }
 
+  /// Lowercases, folds Latin diacritics and collapses whitespace. Folding both
+  /// the answer and the stored meanings lets the fast path accept accent
+  /// differences in either direction (e.g. "coração"/"coracao", "café"/"cafe"),
+  /// so a stray (or missing) accent doesn't waste an AI call.
   static String _normalizeMeaning(String value) =>
-      value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+      _foldDiacritics(value.toLowerCase())
+          .trim()
+          .replaceAll(RegExp(r'\s+'), ' ');
+
+  /// Maps the precomposed lowercase Latin accented letters used by the app's
+  /// languages (English, Portuguese) to their base letter.
+  static const _diacriticFolds = {
+    'á': 'a', 'à': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', 'å': 'a',
+    'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e',
+    'í': 'i', 'ì': 'i', 'î': 'i', 'ï': 'i',
+    'ó': 'o', 'ò': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o',
+    'ú': 'u', 'ù': 'u', 'û': 'u', 'ü': 'u',
+    'ç': 'c', 'ñ': 'n', 'ý': 'y', 'ÿ': 'y',
+  };
+
+  /// Strips accentuation: replaces precomposed accented letters with their base
+  /// (via [_diacriticFolds]) and drops any combining diacritical marks (NFD
+  /// input, U+0300–U+036F). Other characters pass through unchanged.
+  static String _foldDiacritics(String value) {
+    final buffer = StringBuffer();
+    for (final rune in value.runes) {
+      final ch = String.fromCharCode(rune);
+      final folded = _diacriticFolds[ch];
+      if (folded != null) {
+        buffer.write(folded);
+      } else if (rune >= 0x0300 && rune <= 0x036f) {
+        continue;
+      } else {
+        buffer.write(ch);
+      }
+    }
+    return buffer.toString();
+  }
 
   /// The grading prompt. Kanji and vocabulary differ only in framing; both are
   /// judged purely on meaning. The answer language is named so the model

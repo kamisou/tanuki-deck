@@ -123,7 +123,11 @@ class _HomeBody extends ConsumerWidget {
 /// swallowed so the pull-to-refresh spinner always resolves; the individual
 /// screens surface their own error states.
 Future<void> _refreshDashboard(WidgetRef ref) async {
-  ref.invalidate(allSubjectsProvider);
+  // Invalidate the repository, not just allSubjectsProvider: the catalogue is
+  // memoized in SubjectRepository._cache, so re-running the provider against the
+  // same repo instance returns stale data. Rebuilding the repo drops the cache
+  // and transitively invalidates allSubjectsProvider.
+  ref.invalidate(subjectRepositoryProvider);
   ref.invalidate(progressControllerProvider);
   ref.invalidate(subscriptionControllerProvider);
   ref.invalidate(activityControllerProvider);

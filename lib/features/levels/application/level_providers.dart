@@ -90,11 +90,11 @@ final levelSummariesProvider = Provider<List<LevelSummary>>((ref) {
         final kanji = subjects
             .where((s) => s.level == level && s.type == SubjectType.kanji)
             .toList()
-          ..sort((a, b) => a.lessonPosition.compareTo(b.lessonPosition));
+          ..sort((a, b) => a.id.compareTo(b.id));
         final vocab = subjects
             .where((s) => s.level == level && s.type == SubjectType.vocabulary)
             .toList()
-          ..sort((a, b) => a.lessonPosition.compareTo(b.lessonPosition));
+          ..sort((a, b) => a.id.compareTo(b.id));
         return LevelSummary(
           level: level,
           kanji: kanji,

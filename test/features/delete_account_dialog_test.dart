@@ -101,7 +101,6 @@ const _fakeCatalogue = <Subject>[
     level: 1,
     characters: '一',
     meanings: {'en': ['one']},
-    lessonPosition: 1,
   ),
 ];
 
