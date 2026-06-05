@@ -1,0 +1,53 @@
+rules_version = '2';
+
+// Security rules for the Japanese Learning App.
+//
+// Key invariant for subscriptions: the client can READ its own entitlement but
+// can never WRITE it. The authoritative entitlement is written only by the
+// trusted `play-verifier` backend (Cloud Run) through the Firebase Admin SDK,
+// which bypasses these rules. This is what makes server-side verification
+// meaningful — a tampered client cannot self-grant a subscription.
+//
+// Note: Firestore evaluates all matching rules with OR semantics, so a broad
+// recursive `users/{userId}/{document=**}` write rule would re-grant write to
+// the subscription doc. The per-user subcollections the client legitimately
+// writes (progress, activity) are therefore enumerated explicitly instead.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Read-only catalogue of learnable subjects.
+    match /subjects/{subject} {
+      allow read: if request.auth != null;
+    }
+
+    match /users/{userId} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      // The user document itself (touched on sign-up / account deletion).
+      allow read, write: if isOwner();
+
+      // Progress and daily activity are synced by the client.
+      match /progress/{doc} {
+        allow read, write: if isOwner();
+      }
+      match /activity/{doc} {
+        allow read, write: if isOwner();
+      }
+
+      // Subscription entitlement: client may read its own, never write.
+      // Written exclusively by the play-verifier backend (Admin SDK).
+      match /subscription/{doc} {
+        allow read: if isOwner();
+        allow write: if false;
+      }
+    }
+
+    // purchaseToken -> uid reverse map, used by the RTDN handler to find the
+    // owning user. Read and written only by the backend (Admin SDK); no client
+    // access whatsoever.
+    match /playPurchases/{token} {
+      allow read, write: if false;
+    }
+  }
+}

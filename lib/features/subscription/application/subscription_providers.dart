@@ -15,6 +15,11 @@ const String _kSubscriptionProductId = 'jp_premium';
 const String _kMonthlyBasePlanId = 'monthly';
 const String _kYearlyBasePlanId = 'yearly';
 
+/// Base URL of the `play-verifier` Cloud Run service that performs server-side
+/// Google Play purchase verification (see backend/play-verifier).
+const String _kVerifierBaseUrl =
+    'https://play-verifier-746595624595.southamerica-east1.run.app';
+
 /// Source of the learner's subscription status and the purchase flow. Backed by
 /// the platform store (App Store / Google Play) via `in_app_purchase`; override
 /// in `ProviderScope` with a fake [SubscriptionDataSource] in tests.
@@ -36,12 +41,16 @@ final subscriptionDataSourceProvider = Provider<SubscriptionDataSource>((ref) {
   return source;
 });
 
-/// Verification of purchases and the authoritative entitlement, persisted in
-/// Firestore via [FirestoreEntitlementVerifier] (scoped per signed-in user).
-/// Override in `ProviderScope` for tests. See [FirestoreEntitlementVerifier]
-/// for why receipt validation is not yet truly server-side.
+/// Server-side verification of purchases and the authoritative entitlement,
+/// performed by the `play-verifier` Cloud Run service and persisted in Firestore
+/// (scoped per signed-in user). Override in `ProviderScope` for tests. See
+/// [CloudRunEntitlementVerifier].
 final entitlementVerifierProvider = Provider<EntitlementVerifier>(
-  (ref) => FirestoreEntitlementVerifier(ref.watch(firestoreProvider)),
+  (ref) => CloudRunEntitlementVerifier(
+    ref.watch(firestoreProvider),
+    ref.watch(firebaseAuthProvider),
+    baseUrl: _kVerifierBaseUrl,
+  ),
 );
 
 /// The purchasable plans with their store-supplied localized prices, keyed by
