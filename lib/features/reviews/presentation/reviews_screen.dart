@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -390,6 +392,11 @@ class _AnswerBar extends StatelessWidget {
     final correct = feedback != null && feedback.correct;
     final hasFeedback = feedback != null;
 
+    // The meaning grader is the LLM-powered one; reading is graded
+    // deterministically and resolves instantly. Only animate the "AI at work"
+    // rainbow border while the semantic grader is actually thinking.
+    final aiGrading = state.grading && task == ReviewTaskType.meaning;
+
     final accent = wrong
         ? FeedbackColors.incorrect
         : correct
@@ -422,57 +429,61 @@ class _AnswerBar extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: TextField(
-                  controller: controller,
-                  focusNode: focusNode,
-                  autofocus: true,
-                  enabled: !state.grading,
-                  readOnly: hasFeedback,
-                  textAlign: TextAlign.center,
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => onPrimaryAction(),
-                  onChanged: isReading
-                      ? (value) {
-                          final converted = convertRomajiToKanaLive(value);
-                          if (converted != value) {
-                            controller.value = TextEditingValue(
-                              text: converted,
-                              selection: TextSelection.collapsed(
-                                  offset: converted.length),
-                            );
+                child: _AiGradientBorder(
+                  active: aiGrading,
+                  borderRadius: BorderRadius.circular(16),
+                  child: TextField(
+                    controller: controller,
+                    focusNode: focusNode,
+                    autofocus: true,
+                    enabled: !state.grading,
+                    readOnly: hasFeedback,
+                    textAlign: TextAlign.center,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => onPrimaryAction(),
+                    onChanged: isReading
+                        ? (value) {
+                            final converted = convertRomajiToKanaLive(value);
+                            if (converted != value) {
+                              controller.value = TextEditingValue(
+                                text: converted,
+                                selection: TextSelection.collapsed(
+                                    offset: converted.length),
+                              );
+                            }
                           }
-                        }
-                      : null,
-                  inputFormatters: isReading
-                      ? null
-                      : [LengthLimitingTextInputFormatter(60)],
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w600),
-                  decoration: InputDecoration(
-                    filled: fieldFill != null,
-                    fillColor: fieldFill,
-                    hintText: isReading
-                        ? l10n.reviewsFieldHintReading
-                        : l10n.reviewsFieldHintMeaning,
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide(
-                        color: (wrong || correct)
-                            ? accent
-                            : theme.colorScheme.outline,
+                        : null,
+                    inputFormatters: isReading
+                        ? null
+                        : [LengthLimitingTextInputFormatter(60)],
+                    style: theme.textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                    decoration: InputDecoration(
+                      filled: fieldFill != null,
+                      fillColor: fieldFill,
+                      hintText: isReading
+                          ? l10n.reviewsFieldHintReading
+                          : l10n.reviewsFieldHintMeaning,
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide(
+                          color: (wrong || correct)
+                              ? accent
+                              : theme.colorScheme.outline,
+                        ),
                       ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide(color: accent, width: 2),
+                      ),
+                      suffixIcon: wrong
+                          ? const Icon(Icons.close_rounded,
+                              color: FeedbackColors.incorrect)
+                          : (correct
+                              ? const Icon(Icons.check_rounded,
+                                  color: FeedbackColors.correct)
+                              : null),
                     ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide(color: accent, width: 2),
-                    ),
-                    suffixIcon: wrong
-                        ? const Icon(Icons.close_rounded,
-                            color: FeedbackColors.incorrect)
-                        : (correct
-                            ? const Icon(Icons.check_rounded,
-                                color: FeedbackColors.correct)
-                            : null),
                   ),
                 ),
               ),
@@ -527,6 +538,152 @@ class _SubmitButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Wraps [child] with an animated, rotating multi-colour "AI" border — the
+/// glowing rainbow ring seen on GenAI input fields — to signal that the
+/// LLM-powered grader is thinking. When [active] is false the child renders
+/// untouched and nothing animates.
+class _AiGradientBorder extends StatefulWidget {
+  const _AiGradientBorder({
+    required this.active,
+    required this.borderRadius,
+    required this.child,
+  });
+
+  final bool active;
+  final BorderRadius borderRadius;
+  final Widget child;
+
+  @override
+  State<_AiGradientBorder> createState() => _AiGradientBorderState();
+}
+
+class _AiGradientBorderState extends State<_AiGradientBorder>
+    with SingleTickerProviderStateMixin {
+  // One full sweep rotation per cycle; the fade controls border opacity so the
+  // ring eases in/out instead of popping.
+  late final AnimationController _spin = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1800),
+  );
+  late final AnimationController _fade = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 240),
+  );
+
+  static const _rainbow = [
+    Color(0xFF7C73F0), // indigo
+    Color(0xFF36C9FF), // cyan
+    Color(0xFF34D399), // green
+    Color(0xFFF5C84B), // amber
+    Color(0xFFFF6FA5), // pink
+    Color(0xFF7C73F0), // back to indigo for a seamless loop
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.active) {
+      _spin.repeat();
+      _fade.value = 1;
+    }
+  }
+
+  @override
+  void didUpdateWidget(_AiGradientBorder oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active == oldWidget.active) return;
+    if (widget.active) {
+      _spin.repeat();
+      _fade.forward();
+    } else {
+      _fade.reverse().then((_) {
+        if (mounted && !widget.active) _spin.stop();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _spin.dispose();
+    _fade.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: Listenable.merge([_spin, _fade]),
+      builder: (context, child) {
+        if (_fade.value == 0) return child!;
+        return CustomPaint(
+          foregroundPainter: _AiBorderPainter(
+            rotation: _spin.value * 2 * math.pi,
+            opacity: _fade.value,
+            borderRadius: widget.borderRadius,
+            colors: _rainbow,
+          ),
+          child: child,
+        );
+      },
+      child: widget.child,
+    );
+  }
+}
+
+class _AiBorderPainter extends CustomPainter {
+  _AiBorderPainter({
+    required this.rotation,
+    required this.opacity,
+    required this.borderRadius,
+    required this.colors,
+  });
+
+  final double rotation;
+  final double opacity;
+  final BorderRadius borderRadius;
+  final List<Color> colors;
+
+  static const double _stroke = 2.5;
+
+  // A `shader` overrides `Paint.color`, so opacity has to be baked into the
+  // gradient stops themselves.
+  Shader _shader(Rect rect, double alpha) => SweepGradient(
+        colors: [for (final c in colors) c.withValues(alpha: alpha)],
+        transform: GradientRotation(rotation),
+      ).createShader(rect);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final rrect = borderRadius.toRRect(rect).deflate(_stroke / 2);
+
+    // Soft blurred halo behind the crisp ring for the glow effect.
+    canvas.drawRRect(
+      rrect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = _stroke * 2.6
+        ..shader = _shader(rect, opacity * 0.55)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+    );
+
+    // Crisp gradient border.
+    canvas.drawRRect(
+      rrect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = _stroke
+        ..shader = _shader(rect, opacity),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_AiBorderPainter old) =>
+      old.rotation != rotation ||
+      old.opacity != opacity ||
+      old.colors != colors;
 }
 
 class _Summary extends StatelessWidget {
