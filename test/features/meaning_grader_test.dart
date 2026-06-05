@@ -105,6 +105,38 @@ void main() {
     });
   });
 
+  group('grade with AI grading disabled', () {
+    /// A grader with the LLM kill-switch off; the generator should never run.
+    ({FirebaseAiMeaningGrader grader, List<String> prompts}) disabledGrader() {
+      final prompts = <String>[];
+      final grader = FirebaseAiMeaningGrader(
+        aiGradingEnabled: false,
+        generate: (prompt) async {
+          prompts.add(prompt);
+          return jsonEncode({'accepted': true});
+        },
+      );
+      return (grader: grader, prompts: prompts);
+    }
+
+    test('still accepts a deterministic match without calling the model',
+        () async {
+      final fixture = disabledGrader();
+      final grade = await fixture.grader
+          .grade(subject: person, answer: '  PERSON ', languageCode: 'en');
+      expect(grade.accepted, isTrue);
+      expect(fixture.prompts, isEmpty);
+    });
+
+    test('rejects a non-matching answer without calling the model', () async {
+      final fixture = disabledGrader();
+      final grade = await fixture.grader
+          .grade(subject: person, answer: 'human', languageCode: 'en');
+      expect(grade.accepted, isFalse);
+      expect(fixture.prompts, isEmpty);
+    });
+  });
+
   group('buildPrompt', () {
     test('frames kanji and includes characters, meanings and answer', () {
       final prompt = FirebaseAiMeaningGrader.buildPrompt(

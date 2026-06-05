@@ -32,8 +32,13 @@ void main() {
   });
 
   group('maxAccessibleLevel', () {
-    test('free tier is capped at the free max level', () {
-      expect(const SubscriptionStatus.free().maxAccessibleLevel, kFreeMaxLevel);
+    test('free tier defaults to the built-in free max level', () {
+      expect(
+          const SubscriptionStatus.free().maxAccessibleLevel(), kFreeMaxLevel);
+    });
+
+    test('free tier honours a configured free max level', () {
+      expect(const SubscriptionStatus.free().maxAccessibleLevel(5), 5);
     });
 
     test('an active subscription unlocks well past the free max level', () {
@@ -41,7 +46,9 @@ void main() {
         plan: SubscriptionPlan.yearly,
         expiresAt: now.add(const Duration(days: 365)),
       );
-      expect(status.maxAccessibleLevel, greaterThan(kFreeMaxLevel));
+      expect(status.maxAccessibleLevel(), greaterThan(kFreeMaxLevel));
+      // The configured cap is irrelevant while the subscription is active.
+      expect(status.maxAccessibleLevel(1), greaterThan(kFreeMaxLevel));
     });
   });
 }

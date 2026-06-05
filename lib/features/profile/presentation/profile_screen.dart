@@ -7,6 +7,8 @@ import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/application/account_deletion_service.dart';
 import '../../auth/application/auth_providers.dart';
+import '../../lessons/application/lesson_config_controller.dart';
+import '../../lessons/domain/lesson_config.dart';
 import '../../notifications/application/notification_providers.dart';
 import '../../notifications/domain/notification_settings.dart';
 import '../../settings/application/srs_config_controller.dart';
@@ -32,6 +34,10 @@ class ProfileScreen extends ConsumerWidget {
           _SectionLabel(l10n.profileNotificationsSection),
           const SizedBox(height: 12),
           const _NotificationSettingsSection(),
+          const SizedBox(height: 28),
+          _SectionLabel(l10n.profileLessonSettingsSection),
+          const SizedBox(height: 12),
+          const _LessonSettingsSection(),
           const SizedBox(height: 28),
           _SectionLabel(l10n.profileReviewSettingsSection),
           const SizedBox(height: 12),
@@ -235,6 +241,88 @@ class _ProfileTile extends StatelessWidget {
       trailing: Icon(Icons.chevron_right_rounded,
           color: theme.colorScheme.onSurfaceVariant),
       onTap: onTap,
+    );
+  }
+}
+
+/// View and tune the lesson batch size: how many new subjects are introduced in
+/// a single lesson, with a reset-to-defaults action. Bounded to [LessonConfig]'s
+/// valid range so a session never gets a nonsensical size.
+class _LessonSettingsSection extends ConsumerWidget {
+  const _LessonSettingsSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(lessonConfigControllerProvider);
+    final controller = ref.read(lessonConfigControllerProvider.notifier);
+
+    return async.when(
+      loading: () => const Card(
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: 40),
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      ),
+      // Settings persistence can't really fail at read time (defaults are used),
+      // but surface the stock defaults rather than an error if it ever does.
+      error: (_, _) => _LessonSettingsBody(
+        config: LessonConfig.defaults,
+        controller: controller,
+      ),
+      data: (config) =>
+          _LessonSettingsBody(config: config, controller: controller),
+    );
+  }
+}
+
+class _LessonSettingsBody extends StatelessWidget {
+  const _LessonSettingsBody({required this.config, required this.controller});
+
+  final LessonConfig config;
+  final LessonConfigController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _SettingHeader(
+              title: l10n.profileLessonBatchSize,
+              value: l10n.profileLessonBatchSizeValue(config.batchSize),
+              hint: l10n.profileLessonBatchSizeHint,
+            ),
+            Slider(
+              value: config.batchSize.toDouble(),
+              min: LessonConfig.minBatchSize.toDouble(),
+              max: LessonConfig.maxBatchSize.toDouble(),
+              divisions:
+                  LessonConfig.maxBatchSize - LessonConfig.minBatchSize,
+              label: '${config.batchSize}',
+              activeColor: AppTheme.brand,
+              onChanged: (v) =>
+                  controller.setConfig(config.copyWith(batchSize: v.round())),
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: () async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  final message = l10n.profileLessonResetDone;
+                  await controller.reset();
+                  messenger.showSnackBar(SnackBar(content: Text(message)));
+                },
+                icon: const Icon(Icons.restart_alt_rounded),
+                label: Text(l10n.profileResetDefaults),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/config/remote_config.dart';
 import '../../../core/srs/srs_providers.dart';
 import '../../../core/srs/srs_stage.dart';
 import '../../../core/theme/app_theme.dart';
@@ -18,7 +19,6 @@ import '../../progress/application/progress_controller.dart';
 import '../../reviews/application/review_providers.dart';
 import '../../subjects/application/subject_providers.dart';
 import '../../subscription/application/subscription_providers.dart';
-import '../../subscription/domain/subscription.dart';
 
 /// The "Home" tab: a snapshot of the learner's day — streak, due reviews,
 /// available lessons, level progress, collection make-up and the week's pace.
@@ -106,7 +106,10 @@ class _HomeBody extends ConsumerWidget {
         ),
         if (blockedByPaywall) ...[
           const SizedBox(height: 16),
-          _PaywallBanner(onTap: () => context.push('/paywall')),
+          _PaywallBanner(
+            freeMaxLevel: ref.watch(appConfigProvider).freeMaxLevel,
+            onTap: () => context.push('/paywall'),
+          ),
         ],
         const SizedBox(height: 16),
         const _CollectionCard(),
@@ -721,7 +724,8 @@ class _WeekBar extends StatelessWidget {
 }
 
 class _PaywallBanner extends StatelessWidget {
-  const _PaywallBanner({required this.onTap});
+  const _PaywallBanner({required this.freeMaxLevel, required this.onTap});
+  final int freeMaxLevel;
   final VoidCallback onTap;
 
   @override
@@ -753,11 +757,11 @@ class _PaywallBanner extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(l10n.dashboardUnlockLevel(kFreeMaxLevel + 1),
+                    Text(l10n.dashboardUnlockLevel(freeMaxLevel + 1),
                         style: theme.textTheme.titleSmall
                             ?.copyWith(fontWeight: FontWeight.w700)),
                     const SizedBox(height: 2),
-                    Text(l10n.dashboardFreeLevels(kFreeMaxLevel),
+                    Text(l10n.dashboardFreeLevels(freeMaxLevel),
                         style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant)),
                   ],

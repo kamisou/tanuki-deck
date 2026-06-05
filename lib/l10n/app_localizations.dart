@@ -710,6 +710,36 @@ abstract class AppLocalizations {
   /// **'Review settings reset to defaults.'**
   String get profileResetDone;
 
+  /// No description provided for @profileLessonSettingsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'LESSON SETTINGS'**
+  String get profileLessonSettingsSection;
+
+  /// No description provided for @profileLessonBatchSize.
+  ///
+  /// In en, this message translates to:
+  /// **'New per lesson'**
+  String get profileLessonBatchSize;
+
+  /// No description provided for @profileLessonBatchSizeValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 subject} other{{count} subjects}}'**
+  String profileLessonBatchSizeValue(int count);
+
+  /// No description provided for @profileLessonBatchSizeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'How many new subjects you take on in a single lesson batch.'**
+  String get profileLessonBatchSizeHint;
+
+  /// No description provided for @profileLessonResetDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Lesson settings reset to defaults.'**
+  String get profileLessonResetDone;
+
   /// No description provided for @profileNotificationsSection.
   ///
   /// In en, this message translates to:

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -605,6 +606,12 @@ class _AiGradientBorderState extends State<_AiGradientBorder>
     duration: const Duration(milliseconds: 240),
   );
 
+  // Fast grades (quick LLM responses) shouldn't flash the ring. Wait this long
+  // after grading begins before showing it; if grading finishes first, the
+  // ring never appears.
+  static const _showDelay = Duration(milliseconds: 350);
+  Timer? _showTimer;
+
   static const _rainbow = [
     Color(0xFF7C73F0), // indigo
     Color(0xFF36C9FF), // cyan
@@ -617,10 +624,7 @@ class _AiGradientBorderState extends State<_AiGradientBorder>
   @override
   void initState() {
     super.initState();
-    if (widget.active) {
-      _spin.repeat();
-      _fade.value = 1;
-    }
+    if (widget.active) _scheduleShow();
   }
 
   @override
@@ -628,17 +632,30 @@ class _AiGradientBorderState extends State<_AiGradientBorder>
     super.didUpdateWidget(oldWidget);
     if (widget.active == oldWidget.active) return;
     if (widget.active) {
-      _spin.repeat();
-      _fade.forward();
+      _scheduleShow();
     } else {
+      _showTimer?.cancel();
+      _showTimer = null;
       _fade.reverse().then((_) {
         if (mounted && !widget.active) _spin.stop();
       });
     }
   }
 
+  // Only reveal the ring if grading is still running after [_showDelay]; a
+  // pending timer is cancelled by [didUpdateWidget] when grading finishes first.
+  void _scheduleShow() {
+    _showTimer?.cancel();
+    _showTimer = Timer(_showDelay, () {
+      if (!mounted || !widget.active) return;
+      _spin.repeat();
+      _fade.forward();
+    });
+  }
+
   @override
   void dispose() {
+    _showTimer?.cancel();
     _spin.dispose();
     _fade.dispose();
     super.dispose();

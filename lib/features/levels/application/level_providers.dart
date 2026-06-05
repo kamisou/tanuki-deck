@@ -1,12 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/remote_config.dart';
 import '../../lessons/application/lesson_providers.dart';
 import '../../progress/application/progress_controller.dart';
 import '../../progress/domain/review_state.dart';
 import '../../subjects/application/subject_providers.dart';
 import '../../subjects/domain/subject.dart';
 import '../../subscription/application/subscription_providers.dart';
-import '../../subscription/domain/subscription.dart';
 
 /// Everything the Levels screen needs to render one level: its subjects, how
 /// far through it the learner is, and whether it's unlocked / subscription-gated.
@@ -70,9 +70,11 @@ List<Subject> _subjects(Ref ref) =>
 Map<int, ReviewState> _progress(Ref ref) =>
     ref.watch(progressControllerProvider).valueOrNull ?? const {};
 
-int _maxAccessibleLevel(Ref ref) =>
-    ref.watch(subscriptionControllerProvider).valueOrNull?.maxAccessibleLevel ??
-    kFreeMaxLevel;
+int _maxAccessibleLevel(Ref ref) {
+  final freeMaxLevel = ref.watch(appConfigProvider).freeMaxLevel;
+  final status = ref.watch(subscriptionControllerProvider).valueOrNull;
+  return status?.maxAccessibleLevel(freeMaxLevel) ?? freeMaxLevel;
+}
 
 /// All levels defined in the catalogue, ascending, with progress + gating.
 final levelSummariesProvider = Provider<List<LevelSummary>>((ref) {

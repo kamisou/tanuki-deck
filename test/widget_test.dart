@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:japanese_learning_app/app.dart';
+import 'package:japanese_learning_app/core/config/app_config.dart';
+import 'package:japanese_learning_app/core/config/remote_config.dart';
 import 'package:japanese_learning_app/core/firebase/firebase_providers.dart';
 import 'package:japanese_learning_app/features/activity/application/activity_providers.dart';
 import 'package:japanese_learning_app/features/activity/data/activity_data_source.dart';
@@ -113,6 +115,9 @@ void main() {
           // Pretend a user is signed in so the auth gate lets us through,
           // without touching Firebase.
           authStateProvider.overrideWith((ref) => Stream.value(_FakeUser())),
+          // Use built-in config defaults instead of reaching for Remote Config
+          // (FirebaseRemoteConfig.instance) at runtime.
+          appConfigProvider.overrideWithValue(AppConfig.defaults),
           // Keep observability off Firebase: the router builds an analytics
           // observer and tags crash reports with the user id at construction.
           firebaseAnalyticsProvider.overrideWithValue(_FakeAnalytics()),

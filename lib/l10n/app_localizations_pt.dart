@@ -374,6 +374,31 @@ class AppLocalizationsPt extends AppLocalizations {
   String get profileResetDone => 'Ajustes de revisão restaurados ao padrão.';
 
   @override
+  String get profileLessonSettingsSection => 'AJUSTES DE LIÇÃO';
+
+  @override
+  String get profileLessonBatchSize => 'Novos por lição';
+
+  @override
+  String profileLessonBatchSizeValue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count itens',
+      one: '1 item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get profileLessonBatchSizeHint =>
+      'Quantos itens novos você aprende em um único lote de lição.';
+
+  @override
+  String get profileLessonResetDone =>
+      'Ajustes de lição restaurados ao padrão.';
+
+  @override
   String get profileNotificationsSection => 'NOTIFICAÇÕES';
 
   @override

@@ -49,31 +49,22 @@ class SubjectTile extends StatelessWidget {
     final Color fill;
     final Color borderColor;
     final Widget content;
-    if (locked) {
-      fill = scheme.surfaceContainerHigh.withValues(alpha: 0.4);
-      borderColor = scheme.outlineVariant;
-      content = Center(
-        child: Icon(Icons.lock_outline_rounded,
-            size: 18, color: scheme.onSurfaceVariant),
-      );
-    } else {
-      fill = color == null
-          ? scheme.surfaceContainerHigh
-          : color.withValues(alpha: 0.16);
-      borderColor = color ?? scheme.outline;
-      content = FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          subject.characters,
-          style: japaneseTextStyle(
-            color:
-                color == null ? scheme.onSurfaceVariant : Colors.white,
-            fontSize: 30,
-            fontWeight: FontWeight.w600,
-          ),
+
+    fill = color == null
+        ? scheme.surfaceContainerHigh
+        : color.withValues(alpha: 0.16);
+    borderColor = color ?? scheme.outline;
+    content = FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        subject.characters,
+        style: japaneseTextStyle(
+          color: color == null ? scheme.onSurfaceVariant : Colors.white,
+          fontSize: 30,
+          fontWeight: FontWeight.w600,
         ),
-      );
-    }
+      ),
+    );
 
     Widget tile = Container(
       height: kSubjectTileHeight,
@@ -137,5 +128,3 @@ class SrsLegend extends StatelessWidget {
     );
   }
 }
-
-

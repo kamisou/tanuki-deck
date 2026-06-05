@@ -2,10 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../progress/application/progress_controller.dart';
 import '../../subjects/domain/subject.dart';
+import '../domain/lesson_config.dart';
+import 'lesson_config_controller.dart';
 import 'lesson_providers.dart';
-
-/// Number of new subjects introduced per lesson batch.
-const int kLessonBatchSize = 5;
 
 class LessonSessionState {
   const LessonSessionState({
@@ -45,7 +44,12 @@ class LessonSessionController extends AutoDisposeNotifier<LessonSessionState> {
     // Safe to shuffle freely: availableLessons only surfaces subjects whose
     // prerequisites are already met, so every item is independently learnable.
     final available = [...ref.read(availableLessonsProvider)]..shuffle();
-    final batch = available.take(kLessonBatchSize).toList();
+    // Fall back to the built-in default while the stored config is still loading
+    // so a session can always start (mirrors srsEngineProvider).
+    final batchSize = (ref.watch(lessonConfigControllerProvider).valueOrNull ??
+            LessonConfig.defaults)
+        .batchSize;
+    final batch = available.take(batchSize).toList();
     return LessonSessionState(batch: batch, index: 0, committed: false);
   }
 

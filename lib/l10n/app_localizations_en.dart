@@ -371,6 +371,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileResetDone => 'Review settings reset to defaults.';
 
   @override
+  String get profileLessonSettingsSection => 'LESSON SETTINGS';
+
+  @override
+  String get profileLessonBatchSize => 'New per lesson';
+
+  @override
+  String profileLessonBatchSizeValue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count subjects',
+      one: '1 subject',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get profileLessonBatchSizeHint =>
+      'How many new subjects you take on in a single lesson batch.';
+
+  @override
+  String get profileLessonResetDone => 'Lesson settings reset to defaults.';
+
+  @override
   String get profileNotificationsSection => 'NOTIFICATIONS';
 
   @override

@@ -113,6 +113,12 @@
   "profileResetDefaults": "Restaurar padrões",
   "profileResetDone": "Ajustes de revisão restaurados ao padrão.",
 
+  "profileLessonSettingsSection": "AJUSTES DE LIÇÃO",
+  "profileLessonBatchSize": "Novos por lição",
+  "profileLessonBatchSizeValue": "{count, plural, =1{1 item} other{{count} itens}}",
+  "profileLessonBatchSizeHint": "Quantos itens novos você aprende em um único lote de lição.",
+  "profileLessonResetDone": "Ajustes de lição restaurados ao padrão.",
+
   "profileNotificationsSection": "NOTIFICAÇÕES",
   "profileNotifications": "Lembretes",
   "profileNotificationsSubtitle": "Receba um aviso quando houver algo para estudar",

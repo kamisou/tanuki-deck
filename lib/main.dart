@@ -9,6 +9,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:japanese_learning_app/firebase_options.dart';
 
 import 'app.dart';
+import 'core/config/remote_config.dart';
 import 'core/firebase/firebase_environment.dart';
 
 Future<void> main() async {
@@ -29,6 +30,10 @@ Future<void> main() async {
   if (FirebaseEnvironment.useEmulators) {
     await connectToFirebaseEmulators();
   }
+
+  // Pull remotely-tunable settings (e.g. the free level cap) before the first
+  // frame; falls back to built-in defaults if the fetch fails.
+  await initializeRemoteConfig();
 
   final crashlytics = FirebaseCrashlytics.instance;
   await crashlytics.setCrashlyticsCollectionEnabled(!kDebugMode);

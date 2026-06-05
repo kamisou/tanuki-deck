@@ -1,7 +1,12 @@
 import 'package:equatable/equatable.dart';
 
-/// Levels 1 through this number are free; beyond requires a subscription.
-const int kFreeMaxLevel = 3;
+import '../../../core/config/app_config.dart';
+
+/// Built-in default for the free level cap — levels 1 through this number are
+/// free; beyond requires a subscription. This is the static fallback; the live
+/// value is tunable via Remote Config and read through `appConfigProvider`
+/// ([AppConfig.freeMaxLevel]).
+const int kFreeMaxLevel = AppConfig.defaultFreeMaxLevel;
 
 /// Sentinel "no ceiling" level for an active subscription — effectively
 /// unlimited, while staying a plain [int] for gating comparisons.
@@ -87,8 +92,11 @@ class SubscriptionStatus extends Equatable {
 
   bool get isActive => isActiveAt(DateTime.now());
 
-  /// Highest level the learner may access lessons/reviews for.
-  int get maxAccessibleLevel => isActive ? kUnlimitedLevel : kFreeMaxLevel;
+  /// Highest level the learner may access lessons/reviews for. A non-active plan
+  /// is capped at [freeMaxLevel] (the configurable free tier, defaulting to
+  /// [kFreeMaxLevel]); an active subscription is effectively unlimited.
+  int maxAccessibleLevel([int freeMaxLevel = kFreeMaxLevel]) =>
+      isActive ? kUnlimitedLevel : freeMaxLevel;
 
   @override
   List<Object?> get props => [plan, expiresAt];

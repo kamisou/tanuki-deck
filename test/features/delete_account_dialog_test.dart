@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:japanese_learning_app/app.dart';
+import 'package:japanese_learning_app/core/config/app_config.dart';
+import 'package:japanese_learning_app/core/config/remote_config.dart';
 import 'package:japanese_learning_app/core/firebase/firebase_providers.dart';
 import 'package:japanese_learning_app/features/activity/application/activity_providers.dart';
 import 'package:japanese_learning_app/features/activity/data/activity_data_source.dart';
@@ -128,6 +130,7 @@ void main() {
       ProviderScope(
         overrides: [
           authStateProvider.overrideWith((ref) => Stream.value(_FakeUser())),
+          appConfigProvider.overrideWithValue(AppConfig.defaults),
           authDataSourceProvider.overrideWithValue(auth),
           firebaseAnalyticsProvider.overrideWithValue(_FakeAnalytics()),
           firebaseCrashlyticsProvider.overrideWithValue(_FakeCrashlytics()),
@@ -183,6 +186,7 @@ void main() {
       ProviderScope(
         overrides: [
           authStateProvider.overrideWith((ref) => Stream.value(_FakeUser())),
+          appConfigProvider.overrideWithValue(AppConfig.defaults),
           authDataSourceProvider.overrideWithValue(auth),
           firebaseAnalyticsProvider.overrideWithValue(_FakeAnalytics()),
           firebaseCrashlyticsProvider.overrideWithValue(_FakeCrashlytics()),

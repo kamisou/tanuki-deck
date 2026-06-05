@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/remote_config.dart';
 import '../../progress/application/progress_controller.dart';
 import '../../progress/domain/review_state.dart';
 import '../../subjects/application/subject_providers.dart';
 import '../../subjects/domain/subject.dart';
 import '../../subscription/application/subscription_providers.dart';
-import '../../subscription/domain/subscription.dart';
 import '../domain/lesson_planner.dart';
 
 final lessonPlannerProvider = Provider<LessonPlanner>((ref) {
@@ -20,9 +20,11 @@ List<Subject> _subjects(Ref ref) =>
 Map<int, ReviewState> _progress(Ref ref) =>
     ref.watch(progressControllerProvider).valueOrNull ?? const {};
 
-int _maxAccessibleLevel(Ref ref) =>
-    ref.watch(subscriptionControllerProvider).valueOrNull?.maxAccessibleLevel ??
-    kFreeMaxLevel;
+int _maxAccessibleLevel(Ref ref) {
+  final freeMaxLevel = ref.watch(appConfigProvider).freeMaxLevel;
+  final status = ref.watch(subscriptionControllerProvider).valueOrNull;
+  return status?.maxAccessibleLevel(freeMaxLevel) ?? freeMaxLevel;
+}
 
 /// Highest level unlocked through progression (ignores subscription).
 final unlockedLevelProvider = Provider<int>((ref) {

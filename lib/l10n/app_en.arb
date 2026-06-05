@@ -176,6 +176,15 @@
   "profileResetDefaults": "Reset to defaults",
   "profileResetDone": "Review settings reset to defaults.",
 
+  "profileLessonSettingsSection": "LESSON SETTINGS",
+  "profileLessonBatchSize": "New per lesson",
+  "profileLessonBatchSizeValue": "{count, plural, =1{1 subject} other{{count} subjects}}",
+  "@profileLessonBatchSizeValue": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "profileLessonBatchSizeHint": "How many new subjects you take on in a single lesson batch.",
+  "profileLessonResetDone": "Lesson settings reset to defaults.",
+
   "profileNotificationsSection": "NOTIFICATIONS",
   "profileNotifications": "Reminders",
   "profileNotificationsSubtitle": "Get nudged when there's something to study",

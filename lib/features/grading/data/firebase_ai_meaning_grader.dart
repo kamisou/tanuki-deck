@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:firebase_ai/firebase_ai.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../subjects/domain/subject.dart';
 import '../domain/meaning_grader.dart';
 
@@ -16,13 +17,18 @@ typedef MeaningJsonGenerator = Future<String?> Function(String prompt);
 /// are graded on meaning here; vocabulary readings are handled separately by the
 /// deterministic [ReadingGrader].
 class FirebaseAiMeaningGrader implements MeaningGrader {
-  FirebaseAiMeaningGrader({MeaningJsonGenerator? generate})
-      : _generate = generate ?? _defaultGenerator();
+  FirebaseAiMeaningGrader({
+    String modelId = AppConfig.defaultGeminiModelId,
+    this.aiGradingEnabled = AppConfig.defaultMeaningGradingEnabled,
+    MeaningJsonGenerator? generate,
+  }) : _generate = generate ?? _defaultGenerator(modelId);
 
   final MeaningJsonGenerator _generate;
 
-  /// Flash is fast and cheap — ample for a yes/no semantic judgement.
-  static const _modelId = 'gemini-2.5-flash';
+  /// When false, the LLM is never called: only the deterministic match decides,
+  /// so anything that isn't an accepted meaning is rejected. A kill-switch for
+  /// Gemini outages or cost control (see [AppConfig.meaningGradingEnabled]).
+  final bool aiGradingEnabled;
 
   static const _systemInstruction =
       "You grade a Japanese learner's answer for a kanji or vocabulary item. "
@@ -38,11 +44,11 @@ class FirebaseAiMeaningGrader implements MeaningGrader {
 
   /// Builds the Gemini model lazily so that constructing the grader (and reading
   /// its Riverpod provider) never touches Firebase until the first grade call.
-  static MeaningJsonGenerator _defaultGenerator() {
+  static MeaningJsonGenerator _defaultGenerator(String modelId) {
     GenerativeModel? model;
     return (prompt) async {
       model ??= FirebaseAI.googleAI().generativeModel(
-        model: _modelId,
+        model: modelId,
         systemInstruction: Content.system(_systemInstruction),
         generationConfig: GenerationConfig(
           temperature: 0,
@@ -74,6 +80,11 @@ class FirebaseAiMeaningGrader implements MeaningGrader {
     }
     if (matchesAcceptedMeaning(meanings, trimmed)) {
       return const MeaningGrade(accepted: true);
+    }
+    // Kill-switch: with semantic grading off, only the deterministic match
+    // above can accept — anything else is rejected without an LLM call.
+    if (!aiGradingEnabled) {
+      return const MeaningGrade(accepted: false);
     }
     final json =
         await _generate(buildPrompt(subject, meanings, languageCode, trimmed));
