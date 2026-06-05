@@ -58,12 +58,25 @@ class FirestoreSubjectDataSource implements SubjectDataSource {
       return const {};
     }
 
+    // Language-keyed map of note strings (`{en: '...', pt: '...'}`). Filled in
+    // lazily over time, so absent/blank entries are normal — drop empties so the
+    // UI can treat an empty map as "no description yet".
+    Map<String, String> descriptionMap(Object? v) {
+      if (v is! Map) return const {};
+      final out = <String, String>{};
+      v.forEach((key, value) {
+        if (value is String && value.isNotEmpty) out[key as String] = value;
+      });
+      return out;
+    }
+
     return Subject(
       id: int.parse(docId),
       type: SubjectType.values.byName(data['type'] as String),
       level: (data['level'] as num).toInt(),
       characters: data['characters'] as String,
       meanings: meaningMap(data['meanings']),
+      descriptions: descriptionMap(data['descriptions']),
       readings: strings(data['readings']),
       componentSubjectIds: ints(data['componentSubjectIds']),
     );

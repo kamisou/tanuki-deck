@@ -12,6 +12,7 @@ import '../../../core/l10n/active_language.dart';
 import '../../../core/srs/srs_stage.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../presentation/components/subject_study_notes.dart';
 import '../../../presentation/components/subject_widgets.dart';
 import '../../progress/application/progress_controller.dart';
 import '../../subjects/domain/subject.dart';
@@ -123,6 +124,13 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
                       stageCategory: stageCategory,
                       feedback: state.feedback,
                     ),
+                    // Once an answer is graded, surface the mnemonic and the
+                    // learner's own note so they can reinforce or jot something
+                    // before moving on.
+                    if (state.feedback != null) ...[
+                      const SizedBox(height: 16),
+                      SubjectStudyNotes(subject: subject),
+                    ],
                   ],
                 ),
               ),

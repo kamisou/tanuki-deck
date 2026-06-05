@@ -15,6 +15,7 @@ class Subject extends Equatable {
     required this.level,
     required this.characters,
     required this.meanings,
+    this.descriptions = const {},
     this.readings = const [],
     this.componentSubjectIds = const [],
   });
@@ -33,6 +34,14 @@ class Subject extends Equatable {
   /// These seed the fast-path grader and act as a fallback/hint; the real grader
   /// judges semantics via an LLM. Resolve a list with [meaningsFor].
   final Map<String, List<String>> meanings;
+
+  /// Free-form study notes — mnemonics and other explanatory blurbs about the
+  /// kanji/vocabulary — keyed by Unicode language identifier (no region), e.g.
+  /// `{'en': 'Picture two people...', 'pt': '...'}`. Populated lazily in
+  /// storage, so most subjects start with an empty map; resolve with
+  /// [descriptionFor] and always handle the empty case graciously (the UI hides
+  /// the section when there is nothing to show).
+  final Map<String, String> descriptions;
 
   /// Accepted readings as hiragana (vocabulary only). Empty for kanji.
   final List<String> readings;
@@ -57,6 +66,20 @@ class Subject extends Equatable {
   String primaryMeaningFor(String lang) {
     final list = meaningsFor(lang);
     return list.isNotEmpty ? list.first : '';
+  }
+
+  /// The study note for [lang], falling back to `'en'` then any available
+  /// language. Empty string when the subject has no description yet (the common
+  /// case until it's filled in) — callers should treat empty as "no note".
+  String descriptionFor(String lang) {
+    final exact = descriptions[lang];
+    if (exact != null && exact.isNotEmpty) return exact;
+    final en = descriptions['en'];
+    if (en != null && en.isNotEmpty) return en;
+    for (final value in descriptions.values) {
+      if (value.isNotEmpty) return value;
+    }
+    return '';
   }
 
   /// Whether this subject is quizzed on its reading (vocabulary only).

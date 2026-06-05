@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/l10n/active_language.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../presentation/components/subject_study_notes.dart';
 import '../../subjects/domain/subject.dart';
 import '../application/lesson_session_controller.dart';
 
@@ -51,6 +52,8 @@ class LessonsScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   _LessonCard(subject: subject),
+                  const SizedBox(height: 16),
+                  SubjectStudyNotes(subject: subject),
                 ],
               ),
             ),

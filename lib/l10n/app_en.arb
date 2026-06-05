@@ -7,6 +7,7 @@
   "commonBack": "Back",
   "commonNext": "Next",
   "commonFinish": "Finish",
+  "commonSave": "Save",
 
   "navHome": "Home",
   "navLevels": "Levels",
@@ -211,5 +212,12 @@
   "srsBurned": "Burned",
 
   "subjectKanji": "Kanji",
-  "subjectVocabulary": "Vocabulary"
+  "subjectVocabulary": "Vocabulary",
+
+  "studyMnemonicLabel": "MNEMONIC",
+  "studyMyNoteLabel": "MY NOTE",
+  "studyNoteEmpty": "Tap to add your own note",
+  "studyNoteEditTitle": "My note",
+  "studyNoteHint": "Mnemonics, reminders, anything that helps you remember…",
+  "studyNoteSaveFailed": "Couldn't save your note. Check your connection and try again."
 }

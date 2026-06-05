@@ -27,6 +27,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonFinish => 'Finish';
 
   @override
+  String get commonSave => 'Save';
+
+  @override
   String get navHome => 'Home';
 
   @override
@@ -464,4 +467,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get subjectVocabulary => 'Vocabulary';
+
+  @override
+  String get studyMnemonicLabel => 'MNEMONIC';
+
+  @override
+  String get studyMyNoteLabel => 'MY NOTE';
+
+  @override
+  String get studyNoteEmpty => 'Tap to add your own note';
+
+  @override
+  String get studyNoteEditTitle => 'My note';
+
+  @override
+  String get studyNoteHint =>
+      'Mnemonics, reminders, anything that helps you remember…';
+
+  @override
+  String get studyNoteSaveFailed =>
+      'Couldn\'t save your note. Check your connection and try again.';
 }

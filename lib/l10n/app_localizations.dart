@@ -134,6 +134,12 @@ abstract class AppLocalizations {
   /// **'Finish'**
   String get commonFinish;
 
+  /// No description provided for @commonSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get commonSave;
+
   /// No description provided for @navHome.
   ///
   /// In en, this message translates to:
@@ -847,6 +853,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Vocabulary'**
   String get subjectVocabulary;
+
+  /// No description provided for @studyMnemonicLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'MNEMONIC'**
+  String get studyMnemonicLabel;
+
+  /// No description provided for @studyMyNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'MY NOTE'**
+  String get studyMyNoteLabel;
+
+  /// No description provided for @studyNoteEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to add your own note'**
+  String get studyNoteEmpty;
+
+  /// No description provided for @studyNoteEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My note'**
+  String get studyNoteEditTitle;
+
+  /// No description provided for @studyNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Mnemonics, reminders, anything that helps you remember…'**
+  String get studyNoteHint;
+
+  /// No description provided for @studyNoteSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save your note. Check your connection and try again.'**
+  String get studyNoteSaveFailed;
 }
 
 class _AppLocalizationsDelegate

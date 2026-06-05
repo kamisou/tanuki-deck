@@ -7,6 +7,7 @@
   "commonBack": "Voltar",
   "commonNext": "Próximo",
   "commonFinish": "Concluir",
+  "commonSave": "Salvar",
 
   "navHome": "Início",
   "navLevels": "Níveis",
@@ -145,5 +146,12 @@
   "srsBurned": "Queimado",
 
   "subjectKanji": "Kanji",
-  "subjectVocabulary": "Vocabulário"
+  "subjectVocabulary": "Vocabulário",
+
+  "studyMnemonicLabel": "MNEMÔNICO",
+  "studyMyNoteLabel": "MINHA NOTA",
+  "studyNoteEmpty": "Toque para adicionar sua própria nota",
+  "studyNoteEditTitle": "Minha nota",
+  "studyNoteHint": "Mnemônicos, lembretes, qualquer coisa que ajude você a lembrar…",
+  "studyNoteSaveFailed": "Não foi possível salvar sua nota. Verifique sua conexão e tente novamente."
 }

@@ -65,6 +65,14 @@ function buildDoc(input) {
   }
   if (!meanings.en?.length) errors.push('at least one English meaning is required');
 
+  // Optional study notes (mnemonics) keyed by language, like meanings but a
+  // single free-form string each. Filled in lazily, so absent is normal.
+  const descriptions = {};
+  for (const [lang, text] of Object.entries(input.descriptions ?? {})) {
+    const cleaned = String(text ?? '').trim();
+    if (cleaned) descriptions[lang] = cleaned;
+  }
+
   const readings = (Array.isArray(input.readings) ? input.readings : [])
     .map((s) => String(s).trim())
     .filter(Boolean);
@@ -84,6 +92,7 @@ function buildDoc(input) {
   // Kanji are meaning-only; readings/components belong to vocabulary. Only
   // persist non-empty arrays so the catalogue docs stay tidy.
   const doc = { type, level, characters, meanings };
+  if (Object.keys(descriptions).length) doc.descriptions = descriptions;
   if (type === 'vocabulary') {
     if (readings.length) doc.readings = readings;
     if (componentSubjectIds.length) doc.componentSubjectIds = componentSubjectIds;

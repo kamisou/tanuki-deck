@@ -29,11 +29,16 @@ service cloud.firestore {
       // The user document itself (touched on sign-up / account deletion).
       allow read, write: if isOwner();
 
-      // Progress and daily activity are synced by the client.
+      // Progress, daily activity and private study notes are synced by the
+      // client. Notes are the learner's own free-form mnemonics, visible only
+      // to them.
       match /progress/{doc} {
         allow read, write: if isOwner();
       }
       match /activity/{doc} {
+        allow read, write: if isOwner();
+      }
+      match /notes/{doc} {
         allow read, write: if isOwner();
       }
 
