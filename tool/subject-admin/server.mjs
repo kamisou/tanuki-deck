@@ -19,7 +19,8 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 import { initializeApp, applicationDefault } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
+import { getFirestore, Timestamp } from 'firebase-admin/firestore';
+import { getAuth } from 'firebase-admin/auth';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 4000;
@@ -37,8 +38,59 @@ if (!process.env.GOOGLE_APPLICATION_CREDENTIALS) {
 
 initializeApp({ credential: applicationDefault(), projectId: PROJECT_ID });
 const db = getFirestore();
+const auth = getAuth();
 
 const SUBJECT_TYPES = new Set(['kanji', 'vocabulary']);
+
+// SrsStage.burned position — burned items have no further reviews (availableAt
+// is null) and must stay untouched when advancing reviews.
+const BURNED_STAGE = 8;
+
+/** Resolves a UID or email to a Firebase Auth UID, validating it exists. */
+async function resolveUserId(identifier) {
+  const id = String(identifier ?? '').trim();
+  if (!id) {
+    const err = new Error('user (uid or email) is required');
+    err.statusCode = 400;
+    throw err;
+  }
+  try {
+    const record = id.includes('@')
+      ? await auth.getUserByEmail(id)
+      : await auth.getUser(id);
+    return record.uid;
+  } catch (cause) {
+    const err = new Error(`no user found for "${id}"`);
+    err.statusCode = 404;
+    throw err;
+  }
+}
+
+/**
+ * Makes every non-burned progress item for a user due right now by setting its
+ * `availableAt` to the current time. Burned items (stage 8, no `availableAt`)
+ * are skipped. Writes are chunked to respect Firestore's 500-write batch cap.
+ */
+async function advanceReviews(userId) {
+  const progress = db.collection('users').doc(userId).collection('progress');
+  const snap = await progress.get();
+  const now = Timestamp.now();
+
+  const pending = snap.docs.filter((d) => {
+    const data = d.data();
+    return data.stage !== BURNED_STAGE && data.availableAt != null;
+  });
+
+  for (let i = 0; i < pending.length; i += 500) {
+    const batch = db.batch();
+    for (const d of pending.slice(i, i + 500)) {
+      batch.update(d.ref, { availableAt: now });
+    }
+    await batch.commit();
+  }
+
+  return { advanced: pending.length, total: snap.size };
+}
 
 /** Parses and validates a posted subject, returning a clean Firestore doc. */
 function buildDoc(input) {
@@ -143,6 +195,23 @@ const server = createServer(async (req, res) => {
       return;
     }
 
+    if (req.method === 'GET' && url.pathname === '/api/subjects') {
+      const snap = await db.collection(COLLECTION).get();
+      const subjects = snap.docs
+        .map((d) => {
+          const data = d.data();
+          return {
+            id: Number.parseInt(d.id, 10),
+            characters: data.characters ?? '',
+            type: data.type ?? '',
+            level: data.level ?? null,
+          };
+        })
+        .sort((a, b) => a.id - b.id);
+      sendJson(res, 200, { subjects });
+      return;
+    }
+
     if (req.method === 'POST' && url.pathname === '/api/subjects') {
       const input = await readBody(req);
       const { id, doc } = buildDoc(input);
@@ -164,6 +233,14 @@ const server = createServer(async (req, res) => {
         overwritten: existing.exists,
         nextId: (await maxId()) + 1,
       });
+      return;
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/advance-reviews') {
+      const input = await readBody(req);
+      const userId = await resolveUserId(input.user);
+      const { advanced, total } = await advanceReviews(userId);
+      sendJson(res, 200, { userId, advanced, total });
       return;
     }
 

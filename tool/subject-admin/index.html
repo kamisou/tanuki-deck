@@ -75,6 +75,21 @@
       #log .ch { font-size: 18px; }
       #log .ty { color: var(--muted); font-size: 11px; margin-left: auto; text-transform: uppercase; letter-spacing: 0.5px; }
       .vocab-only[hidden] { display: none; }
+      .table-head { display: flex; align-items: baseline; gap: 10px; }
+      .table-head input {
+        width: auto; flex: 1; margin-left: auto; max-width: 200px;
+        padding: 7px 10px; font-size: 13px;
+      }
+      table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+      table th, table td {
+        text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line);
+      }
+      table th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+      table td.col-id { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; width: 1%; white-space: nowrap; }
+      table td.col-ch { font-size: 18px; }
+      table td.col-ty { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+      table td.col-lv { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; text-align: right; }
+      .empty { color: var(--muted); font-size: 13px; padding: 12px 0; }
     </style>
   </head>
   <body>
@@ -146,6 +161,31 @@
 
       <h2>Added this session</h2>
       <ul id="log"></ul>
+
+      <div class="table-head">
+        <h2 style="margin:0">All subjects (<span id="count">0</span>)</h2>
+        <input id="filter" type="search" placeholder="Filter by id, character, type…" />
+      </div>
+      <table id="subjects">
+        <thead>
+          <tr><th>ID</th><th>Char</th><th>Type</th><th>Level</th></tr>
+        </thead>
+        <tbody id="subjectsBody"></tbody>
+      </table>
+      <p id="subjectsEmpty" class="empty" hidden>No subjects yet.</p>
+
+      <h2>Advance reviews</h2>
+      <form id="advanceForm" class="card" autocomplete="off">
+        <div class="field">
+          <label for="advanceUser">User — UID or email</label>
+          <input id="advanceUser" type="text" placeholder="abc123… or learner@example.com" />
+          <div class="hint">
+            Makes every non-burned review for this user due right now.
+          </div>
+        </div>
+        <button id="advanceSubmit" type="submit">Advance all reviews</button>
+        <p id="advanceStatus"></p>
+      </form>
     </main>
 
     <script type="module">
@@ -156,9 +196,49 @@
         en: $('meaningsEn'), pt: $('meaningsPt'), readings: $('readings'),
         descEn: $('descriptionEn'), descPt: $('descriptionPt'),
         components: $('components'), submit: $('submit'), status: $('status'), log: $('log'),
+        count: $('count'), filter: $('filter'),
+        subjectsBody: $('subjectsBody'), subjectsEmpty: $('subjectsEmpty'),
       };
 
       const csv = (s) => s.split(',').map((x) => x.trim()).filter(Boolean);
+
+      let allSubjects = [];
+
+      function renderSubjects() {
+        const q = els.filter.value.trim().toLowerCase();
+        const rows = q
+          ? allSubjects.filter(
+              (s) =>
+                String(s.id).includes(q) ||
+                s.characters.toLowerCase().includes(q) ||
+                s.type.toLowerCase().includes(q),
+            )
+          : allSubjects;
+        els.subjectsBody.innerHTML = rows
+          .map(
+            (s) =>
+              `<tr><td class="col-id">#${s.id}</td>` +
+              `<td class="col-ch">${s.characters}</td>` +
+              `<td class="col-ty">${s.type}</td>` +
+              `<td class="col-lv">${s.level ?? ''}</td></tr>`,
+          )
+          .join('');
+        els.subjectsEmpty.hidden = rows.length > 0;
+        els.count.textContent = allSubjects.length;
+      }
+
+      els.filter.addEventListener('input', renderSubjects);
+
+      async function loadSubjects() {
+        try {
+          const res = await fetch('/api/subjects');
+          const { subjects } = await res.json();
+          allSubjects = subjects;
+          renderSubjects();
+        } catch {
+          setStatus('Could not load subjects. Is the server running?', 'err');
+        }
+      }
 
       function syncVocabFields() {
         const isVocab = els.type.value === 'vocabulary';
@@ -228,6 +308,7 @@
             `<span class="ty">${payload.type}</span>`;
           els.log.prepend(li);
           setStatus(`✓ Saved ${data.characters} (#${data.id})`, 'ok');
+          loadSubjects();
 
           // Keep type & level for rapid runs; clear the rest and advance the id.
           els.id.value = data.nextId;
@@ -246,8 +327,54 @@
         }
       });
 
+      const advanceForm = $('advanceForm');
+      const advanceEls = {
+        user: $('advanceUser'),
+        submit: $('advanceSubmit'),
+        status: $('advanceStatus'),
+      };
+
+      function setAdvanceStatus(msg, kind) {
+        advanceEls.status.textContent = msg;
+        advanceEls.status.className = kind ?? '';
+      }
+
+      advanceForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const user = advanceEls.user.value.trim();
+        if (!user) {
+          setAdvanceStatus('✗ Enter a UID or email.', 'err');
+          return;
+        }
+        if (!confirm(`Advance all reviews for "${user}" to now?`)) return;
+
+        advanceEls.submit.disabled = true;
+        setAdvanceStatus('Advancing…');
+        try {
+          const res = await fetch('/api/advance-reviews', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ user }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            setAdvanceStatus(`✗ ${data.error}`, 'err');
+            return;
+          }
+          setAdvanceStatus(
+            `✓ Advanced ${data.advanced} of ${data.total} review(s) for ${data.userId}.`,
+            'ok',
+          );
+        } catch {
+          setAdvanceStatus('✗ Request failed — check the server console.', 'err');
+        } finally {
+          advanceEls.submit.disabled = false;
+        }
+      });
+
       syncVocabFields();
       loadNextId();
+      loadSubjects();
       els.characters.focus();
     </script>
   </body>
