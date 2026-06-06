@@ -103,6 +103,10 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
     final displayTask = state.feedback?.task ?? state.currentTask;
 
     return Scaffold(
+      // The answer bar lifts itself above the keyboard via its own viewInsets
+      // padding; letting the Scaffold also resize would subtract the inset
+      // twice and crush (or overflow) the notes area when the keyboard is up.
+      resizeToAvoidBottomInset: false,
       body: SafeArea(
         child: Column(
           children: [
@@ -398,7 +402,7 @@ class _TaskPill extends StatelessWidget {
 
 /// The bottom answer field with a coloured submit/continue button and a hint.
 /// On a reading task, rōmaji is transliterated to kana as the learner types.
-class _AnswerBar extends StatelessWidget {
+class _AnswerBar extends StatefulWidget {
   const _AnswerBar({
     required this.controller,
     required this.focusNode,
@@ -413,20 +417,70 @@ class _AnswerBar extends StatelessWidget {
   final ReviewTaskType task;
   final VoidCallback onPrimaryAction;
 
+  // The meaning grader is the LLM-powered one; reading is graded
+  // deterministically and resolves instantly. Only the semantic grader gets the
+  // "AI at work" treatment.
+  static bool _isAiGrading(_AnswerBar w) =>
+      w.state.grading && w.task == ReviewTaskType.meaning;
+
+  @override
+  State<_AnswerBar> createState() => _AnswerBarState();
+}
+
+class _AnswerBarState extends State<_AnswerBar> {
+  // Fast grades (quick LLM responses) shouldn't flash the AI affordances. Wait
+  // this long after grading begins before revealing the rainbow ring and the
+  // "grading" label; if grading finishes first, neither ever appears. Both share
+  // this one signal so they animate in lockstep.
+  static const _aiRevealDelay = Duration(milliseconds: 350);
+  Timer? _revealTimer;
+  bool _showAiGrading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_AnswerBar._isAiGrading(widget)) _scheduleReveal();
+  }
+
+  @override
+  void didUpdateWidget(_AnswerBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final aiGrading = _AnswerBar._isAiGrading(widget);
+    if (aiGrading == _AnswerBar._isAiGrading(oldWidget)) return;
+    if (aiGrading) {
+      _scheduleReveal();
+    } else {
+      _revealTimer?.cancel();
+      _revealTimer = null;
+      if (_showAiGrading) setState(() => _showAiGrading = false);
+    }
+  }
+
+  void _scheduleReveal() {
+    _revealTimer?.cancel();
+    _revealTimer = Timer(_aiRevealDelay, () {
+      if (!mounted || !_AnswerBar._isAiGrading(widget)) return;
+      setState(() => _showAiGrading = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _revealTimer?.cancel();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
+    final state = widget.state;
+    final task = widget.task;
     final isReading = task == ReviewTaskType.reading;
     final feedback = state.feedback;
     final wrong = feedback != null && !feedback.correct;
     final correct = feedback != null && feedback.correct;
     final hasFeedback = feedback != null;
-
-    // The meaning grader is the LLM-powered one; reading is graded
-    // deterministically and resolves instantly. Only animate the "AI at work"
-    // rainbow border while the semantic grader is actually thinking.
-    final aiGrading = state.grading && task == ReviewTaskType.meaning;
 
     final accent = wrong
         ? FeedbackColors.incorrect
@@ -458,77 +512,101 @@ class _AnswerBar extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Expanded(
-                child: _AiGradientBorder(
-                  active: aiGrading,
-                  borderRadius: BorderRadius.circular(16),
-                  child: TextField(
-                    controller: controller,
-                    focusNode: focusNode,
-                    autofocus: true,
-                    enabled: !state.grading,
-                    readOnly: hasFeedback,
-                    textAlign: TextAlign.center,
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => onPrimaryAction(),
-                    onChanged: isReading
-                        ? (value) {
-                            final converted = convertRomajiToKanaLive(value);
-                            if (converted != value) {
-                              controller.value = TextEditingValue(
-                                text: converted,
-                                selection: TextSelection.collapsed(
-                                  offset: converted.length,
-                                ),
-                              );
-                            }
-                          }
-                        : null,
-                    inputFormatters: isReading
-                        ? null
-                        : [LengthLimitingTextInputFormatter(60)],
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                    decoration: InputDecoration(
-                      filled: fieldFill != null,
-                      fillColor: fieldFill,
-                      hintText: isReading
-                          ? l10n.reviewsFieldHintReading
-                          : l10n.reviewsFieldHintMeaning,
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide(
-                          color: (wrong || correct)
-                              ? accent
-                              : theme.colorScheme.outline,
+                child: Column(
+                  children: [
+                    // Mirrors the rainbow ring: reserves its line and only fades opacity,
+                    // revealed by the same delayed [_showAiGrading] signal.
+                    AnimatedOpacity(
+                      opacity: _showAiGrading ? 1 : 0,
+                      duration: const Duration(milliseconds: 240),
+                      curve: Curves.easeOut,
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 4, bottom: 8),
+                        child: Text(
+                          l10n.reviewsGradingLabel,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide(color: accent, width: 2),
-                      ),
-                      suffixIcon: wrong
-                          ? const Icon(
-                              Icons.close_rounded,
-                              color: FeedbackColors.incorrect,
-                            )
-                          : (correct
-                                ? const Icon(
-                                    Icons.check_rounded,
-                                    color: FeedbackColors.correct,
-                                  )
-                                : null),
                     ),
-                  ),
+                    _AiGradientBorder(
+                      active: _showAiGrading,
+                      borderRadius: BorderRadius.circular(16),
+                      child: TextField(
+                        controller: widget.controller,
+                        focusNode: widget.focusNode,
+                        autofocus: true,
+                        readOnly: hasFeedback,
+                        textAlign: TextAlign.center,
+                        textInputAction: hasFeedback
+                            ? TextInputAction.next
+                            : TextInputAction.done,
+                        onSubmitted: (_) => widget.onPrimaryAction(),
+                        onChanged: isReading
+                            ? (value) {
+                                final converted = convertRomajiToKanaLive(
+                                  value,
+                                );
+                                if (converted != value) {
+                                  widget.controller.value = TextEditingValue(
+                                    text: converted,
+                                    selection: TextSelection.collapsed(
+                                      offset: converted.length,
+                                    ),
+                                  );
+                                }
+                              }
+                            : null,
+                        inputFormatters: isReading
+                            ? null
+                            : [LengthLimitingTextInputFormatter(60)],
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                        decoration: InputDecoration(
+                          filled: fieldFill != null,
+                          fillColor: fieldFill,
+                          hintText: isReading
+                              ? l10n.reviewsFieldHintReading
+                              : l10n.reviewsFieldHintMeaning,
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: BorderSide(
+                              color: (wrong || correct)
+                                  ? accent
+                                  : theme.colorScheme.outline,
+                            ),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: BorderSide(color: accent, width: 2),
+                          ),
+                          suffixIcon: wrong
+                              ? const Icon(
+                                  Icons.close_rounded,
+                                  color: FeedbackColors.incorrect,
+                                )
+                              : (correct
+                                    ? const Icon(
+                                        Icons.check_rounded,
+                                        color: FeedbackColors.correct,
+                                      )
+                                    : null),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(width: 12),
               _SubmitButton(
                 color: accent,
                 grading: state.grading,
-                onTap: onPrimaryAction,
+                onTap: widget.onPrimaryAction,
               ),
             ],
           ),
@@ -614,12 +692,6 @@ class _AiGradientBorderState extends State<_AiGradientBorder>
     duration: const Duration(milliseconds: 240),
   );
 
-  // Fast grades (quick LLM responses) shouldn't flash the ring. Wait this long
-  // after grading begins before showing it; if grading finishes first, the
-  // ring never appears.
-  static const _showDelay = Duration(milliseconds: 350);
-  Timer? _showTimer;
-
   static const _rainbow = [
     Color(0xFF7C73F0), // indigo
     Color(0xFF36C9FF), // cyan
@@ -632,7 +704,10 @@ class _AiGradientBorderState extends State<_AiGradientBorder>
   @override
   void initState() {
     super.initState();
-    if (widget.active) _scheduleShow();
+    if (widget.active) {
+      _spin.repeat();
+      _fade.value = 1;
+    }
   }
 
   @override
@@ -640,30 +715,17 @@ class _AiGradientBorderState extends State<_AiGradientBorder>
     super.didUpdateWidget(oldWidget);
     if (widget.active == oldWidget.active) return;
     if (widget.active) {
-      _scheduleShow();
+      _spin.repeat();
+      _fade.forward();
     } else {
-      _showTimer?.cancel();
-      _showTimer = null;
       _fade.reverse().then((_) {
         if (mounted && !widget.active) _spin.stop();
       });
     }
   }
 
-  // Only reveal the ring if grading is still running after [_showDelay]; a
-  // pending timer is cancelled by [didUpdateWidget] when grading finishes first.
-  void _scheduleShow() {
-    _showTimer?.cancel();
-    _showTimer = Timer(_showDelay, () {
-      if (!mounted || !widget.active) return;
-      _spin.repeat();
-      _fade.forward();
-    });
-  }
-
   @override
   void dispose() {
-    _showTimer?.cancel();
     _spin.dispose();
     _fade.dispose();
     super.dispose();

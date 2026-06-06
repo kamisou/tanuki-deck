@@ -38,6 +38,10 @@ class _FailingWriteSync implements ProgressSyncDataSource {
   @override
   Future<void> push(ReviewState state) async =>
       throw Exception('write failed');
+
+  @override
+  Future<void> pushAll(List<ReviewState> states) async =>
+      throw Exception('write failed');
 }
 
 /// No-op crash reporter so the save-failure path can record without Firebase.

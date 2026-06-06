@@ -15,6 +15,9 @@ class _FakeSyncDataSource implements ProgressSyncDataSource {
 
   @override
   Future<void> push(ReviewState state) async => pushed.add(state);
+
+  @override
+  Future<void> pushAll(List<ReviewState> states) async => pushed.addAll(states);
 }
 
 void main() {

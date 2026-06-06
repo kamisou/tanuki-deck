@@ -183,6 +183,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get reviewsFieldHintMeaning => 'significado em português';
 
   @override
+  String get reviewsGradingLabel => 'Tanuki está avaliando sua resposta…';
+
+  @override
   String get reviewsSummaryComplete => 'Sessão concluída';
 
   @override

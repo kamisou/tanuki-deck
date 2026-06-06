@@ -404,6 +404,12 @@ abstract class AppLocalizations {
   /// **'meaning in English'**
   String get reviewsFieldHintMeaning;
 
+  /// No description provided for @reviewsGradingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Tanuki is grading your response…'**
+  String get reviewsGradingLabel;
+
   /// No description provided for @reviewsSummaryComplete.
   ///
   /// In en, this message translates to:

@@ -19,6 +19,10 @@ class _FailingWriteSync implements ProgressSyncDataSource {
   @override
   Future<void> push(ReviewState state) async =>
       throw Exception('write failed');
+
+  @override
+  Future<void> pushAll(List<ReviewState> states) async =>
+      throw Exception('write failed');
 }
 
 void main() {
@@ -47,6 +51,23 @@ void main() {
 
     // The failed write must not be reflected locally — online only means the
     // server is the source of truth.
+    expect(container.read(progressControllerProvider).value, isEmpty);
+  });
+
+  test(
+      'completeLessons rethrows and commits nothing when the batch write fails',
+      () async {
+    final container = makeContainer(_FailingWriteSync());
+    expect(await container.read(progressControllerProvider.future), isEmpty);
+
+    final notifier = container.read(progressControllerProvider.notifier);
+
+    await expectLater(
+      notifier.completeLessons([1, 2, 3]),
+      throwsA(isA<Exception>()),
+    );
+
+    // A failed batch must leave the SRS empty — never half-committed.
     expect(container.read(progressControllerProvider).value, isEmpty);
   });
 

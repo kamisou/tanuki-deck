@@ -57,6 +57,7 @@
   "reviewsHintCheck": "Pressione ↵ para verificar",
   "reviewsFieldHintReading": "leitura — kana ou rōmaji",
   "reviewsFieldHintMeaning": "significado em português",
+  "reviewsGradingLabel": "Tanuki está avaliando sua resposta…",
   "reviewsSummaryComplete": "Sessão concluída",
   "reviewsSummaryStats": "{count} itens · {pct}% de acerto",
   "reviewsBackToHome": "Voltar ao início",

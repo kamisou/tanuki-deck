@@ -15,6 +15,7 @@ class AppConfig extends Equatable {
     this.freeMaxLevel = defaultFreeMaxLevel,
     this.geminiModelId = defaultGeminiModelId,
     this.meaningGradingEnabled = defaultMeaningGradingEnabled,
+    this.googleServerClientId = defaultGoogleServerClientId,
   });
 
   /// Levels 1 through this number are free; beyond requires a subscription.
@@ -31,6 +32,13 @@ class AppConfig extends Equatable {
   /// outages or cost control).
   static const bool defaultMeaningGradingEnabled = true;
 
+  /// OAuth **web** client id (`client_type: 3`) passed to Google Sign-In as its
+  /// `serverClientId`, so Firebase is handed an ID token minted for the backend
+  /// client. This project's web client from `google-services.json`; held here so
+  /// it can be rotated remotely without an app release.
+  static const String defaultGoogleServerClientId =
+      '746595624595-ef3ohon7bedmqcvmlsnrcj834tjagd72.apps.googleusercontent.com';
+
   /// Levels 1..[freeMaxLevel] are playable without a subscription.
   final int freeMaxLevel;
 
@@ -41,9 +49,13 @@ class AppConfig extends Equatable {
   /// that match an accepted meaning deterministically.
   final bool meaningGradingEnabled;
 
+  /// The OAuth web client id Google Sign-In is initialised with.
+  final String googleServerClientId;
+
   /// The built-in configuration used until (and if) Remote Config overrides it.
   static const AppConfig defaults = AppConfig();
 
   @override
-  List<Object?> get props => [freeMaxLevel, geminiModelId, meaningGradingEnabled];
+  List<Object?> get props =>
+      [freeMaxLevel, geminiModelId, meaningGradingEnabled, googleServerClientId];
 }

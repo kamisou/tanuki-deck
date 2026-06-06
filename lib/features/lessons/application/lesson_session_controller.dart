@@ -62,12 +62,12 @@ class LessonSessionController extends AutoDisposeNotifier<LessonSessionState> {
   }
 
   /// Marks every subject in the batch as learned (entering them into the SRS).
+  /// The whole batch is committed atomically, so a failed write never leaves
+  /// the session half-introduced — [committed] only flips once it succeeds.
   Future<void> commit() async {
     if (state.committed) return;
     final controller = ref.read(progressControllerProvider.notifier);
-    for (final subject in state.batch) {
-      await controller.completeLesson(subject.id);
-    }
+    await controller.completeLessons([for (final s in state.batch) s.id]);
     state = state.copyWith(committed: true);
   }
 }

@@ -75,6 +75,7 @@
   "reviewsHintCheck": "Press ↵ to check",
   "reviewsFieldHintReading": "reading — kana or rōmaji",
   "reviewsFieldHintMeaning": "meaning in English",
+  "reviewsGradingLabel": "Tanuki is grading your response…",
   "reviewsSummaryComplete": "Session complete",
   "reviewsSummaryStats": "{count} items · {pct}% accuracy",
   "@reviewsSummaryStats": {

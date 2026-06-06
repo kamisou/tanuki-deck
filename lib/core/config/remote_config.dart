@@ -11,6 +11,7 @@ abstract final class RemoteConfigKeys {
   static const String freeMaxLevel = 'free_max_level';
   static const String geminiModelId = 'gemini_model_id';
   static const String meaningGradingEnabled = 'meaning_grading_enabled';
+  static const String googleServerClientId = 'google_server_client_id';
 }
 
 /// In-app defaults registered with Remote Config. Used by `getInt`/`getBool`/…
@@ -20,6 +21,7 @@ final Map<String, Object> remoteConfigDefaults = {
   RemoteConfigKeys.freeMaxLevel: AppConfig.defaults.freeMaxLevel,
   RemoteConfigKeys.geminiModelId: AppConfig.defaults.geminiModelId,
   RemoteConfigKeys.meaningGradingEnabled: AppConfig.defaults.meaningGradingEnabled,
+  RemoteConfigKeys.googleServerClientId: AppConfig.defaults.googleServerClientId,
 };
 
 /// Builds the typed [AppConfig] from the live Remote Config values.
@@ -30,6 +32,8 @@ final Map<String, Object> remoteConfigDefaults = {
 AppConfig _appConfigFrom(FirebaseRemoteConfig rc) {
   final freeMaxLevel = rc.getInt(RemoteConfigKeys.freeMaxLevel);
   final geminiModelId = rc.getString(RemoteConfigKeys.geminiModelId);
+  final googleServerClientId =
+      rc.getString(RemoteConfigKeys.googleServerClientId);
   return AppConfig(
     freeMaxLevel:
         freeMaxLevel > 0 ? freeMaxLevel : AppConfig.defaults.freeMaxLevel,
@@ -38,6 +42,9 @@ AppConfig _appConfigFrom(FirebaseRemoteConfig rc) {
         : AppConfig.defaults.geminiModelId,
     meaningGradingEnabled:
         rc.getBool(RemoteConfigKeys.meaningGradingEnabled),
+    googleServerClientId: googleServerClientId.isNotEmpty
+        ? googleServerClientId
+        : AppConfig.defaults.googleServerClientId,
   );
 }
 

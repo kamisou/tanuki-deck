@@ -30,6 +30,19 @@ class FirestoreProgressSyncDataSource implements ProgressSyncDataSource {
     await _progress.doc('${state.subjectId}').set(_toDocument(state));
   }
 
+  @override
+  Future<void> pushAll(List<ReviewState> states) async {
+    if (states.isEmpty) return;
+    // A Firestore WriteBatch commits all writes atomically, so a lesson batch
+    // never lands partially. The batch stays well under the 500-write cap
+    // because lesson batches are bounded (LessonConfig.maxBatchSize).
+    final batch = _firestore.batch();
+    for (final state in states) {
+      batch.set(_progress.doc('${state.subjectId}'), _toDocument(state));
+    }
+    await batch.commit();
+  }
+
   Map<String, dynamic> _toDocument(ReviewState state) => {
         'subjectId': state.subjectId,
         'stage': state.stage.position,

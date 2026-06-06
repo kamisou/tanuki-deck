@@ -21,4 +21,10 @@ class ProgressRepository {
   Future<void> persist(ReviewState changed) async {
     await _sync.push(changed);
   }
+
+  /// Persists several changed states atomically — either all are written or
+  /// none. Used when a lesson commits a whole batch of new subjects at once.
+  Future<void> persistAll(List<ReviewState> changed) async {
+    await _sync.pushAll(changed);
+  }
 }

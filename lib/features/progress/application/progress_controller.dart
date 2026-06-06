@@ -42,6 +42,35 @@ class ProgressController extends AsyncNotifier<Map<int, ReviewState>> {
     state = AsyncData(next);
   }
 
+  /// Marks a batch of subjects' lessons complete in a single atomic write,
+  /// entering each into the SRS at Apprentice I. Subjects that already have
+  /// progress are skipped. Either every new subject is persisted or none is, so
+  /// a failed write never leaves the batch half-committed; the in-memory state
+  /// is only updated once the write succeeds.
+  Future<void> completeLessons(Iterable<int> subjectIds) async {
+    final next = _current;
+    final now = _now();
+
+    final created = <ReviewState>[];
+    for (final subjectId in subjectIds) {
+      if (next.containsKey(subjectId)) continue;
+      final transition = _srs.startLesson(now: now);
+      created.add(ReviewState(
+        subjectId: subjectId,
+        stage: transition.newStage,
+        startedAt: now,
+        availableAt: transition.availableAt,
+      ));
+    }
+    if (created.isEmpty) return;
+
+    await _repo.persistAll(created);
+    for (final c in created) {
+      next[c.subjectId] = c;
+    }
+    state = AsyncData(next);
+  }
+
   /// Applies a graded review. [meaningIncorrect] is the number of wrong meaning
   /// attempts; [readingIncorrect] is the same for the reading, or null when the
   /// subject isn't quizzed on a reading (kanji).
