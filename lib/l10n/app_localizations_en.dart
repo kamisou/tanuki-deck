@@ -46,7 +46,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteAccountBody =>
-      'This permanently erases your account and all your learning progress. This cannot be undone.\n\nIf you have an active Google Play subscription, cancel it separately in Google Play — deleting your account is not a refund and does not stop future charges.';
+      'This permanently erases your account and all your learning progress. This cannot be undone.';
 
   @override
   String get deleteAccountFailed =>
@@ -106,16 +106,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String dashboardWeekReviews(int count) {
     return '$count reviews';
-  }
-
-  @override
-  String dashboardUnlockLevel(int level) {
-    return 'Unlock Level $level and beyond';
-  }
-
-  @override
-  String dashboardFreeLevels(int maxFree) {
-    return 'Levels 1–$maxFree are free. Subscribe to continue.';
   }
 
   @override
@@ -229,10 +219,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get levelsProSubtitle =>
-      'Tanuki Pro · unlock every level of kanji & vocab';
-
-  @override
   String levelsCompletedSubtitle(int count) {
     return 'Completed · all $count kanji at Guru';
   }
@@ -250,7 +236,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get levelsAndMoreSubtitle =>
-      'Tanuki Pro · more kanji and vocabulary are being scavenged! Keep tuned!';
+      'More kanji and vocabulary are being scavenged! Keep tuned!';
 
   @override
   String get levelsEmptyTitle => 'No levels yet';
@@ -258,62 +244,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get levelsEmptyBody =>
       'The kanji and vocabulary catalogue is on its way. Check back soon to start learning.';
-
-  @override
-  String get paywallTitle => 'Go Premium';
-
-  @override
-  String get paywallLoadError =>
-      'Couldn\'t load subscription details. Check your connection and try again.';
-
-  @override
-  String get paywallHeadline => 'Learn the whole language';
-
-  @override
-  String get paywallBody =>
-      'Levels 1–3 are free. Subscribe to unlock every level, with LLM-graded meanings that accept your own words.';
-
-  @override
-  String get paywallPricesError =>
-      'Couldn\'t load plan prices. Check your connection and try again.';
-
-  @override
-  String get paywallPlanMonthly => 'Monthly';
-
-  @override
-  String get paywallPlanYearly => 'Yearly';
-
-  @override
-  String paywallPerMonth(String price) {
-    return '$price / month';
-  }
-
-  @override
-  String paywallPerYear(String price) {
-    return '$price / year';
-  }
-
-  @override
-  String get paywallBestValue => 'Best value';
-
-  @override
-  String get paywallRestore => 'Restore purchases';
-
-  @override
-  String paywallPurchaseFailed(String error) {
-    return 'Purchase failed: $error';
-  }
-
-  @override
-  String get paywallActive => 'Subscription active — all levels unlocked!';
-
-  @override
-  String get paywallSubscribedTitle => 'You\'re subscribed';
-
-  @override
-  String paywallPlanLine(String plan) {
-    return 'Plan: $plan · all levels unlocked';
-  }
 
   @override
   String get signInSubtitle =>
@@ -336,12 +266,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileAccountSection => 'ACCOUNT';
-
-  @override
-  String get profileTanukiPro => 'Tanuki Pro';
-
-  @override
-  String get profileTanukiProSubtitle => 'Unlock every level';
 
   @override
   String get profileReviewSettingsSection => 'REVIEW SETTINGS';

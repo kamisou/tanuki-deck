@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 /// A centered "something went wrong" panel with a retry action, shown when a
-/// remote resource (catalogue, progress, subscription, …) fails to load. Keeps
+/// remote resource (catalogue, progress, …) fails to load. Keeps
 /// error UX consistent across screens — pair it with `ref.invalidate(...)` to
 /// re-run the failed provider.
 class ErrorRetryView extends StatelessWidget {

@@ -25,15 +25,43 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    final scaffoldColor = Theme.of(context).scaffoldBackgroundColor;
     // Keeps review/lesson reminders scheduled for the whole signed-in session.
     return NotificationSync(
       child: Scaffold(
         extendBody: true,
-        body: SafeArea(
-          child: IndexedStack(
-            index: _index,
-            children: const [HomeTab(), LevelsTab()],
-          ),
+        body: Stack(
+          children: [
+            SafeArea(
+              bottom: false,
+              child: IndexedStack(
+                index: _index,
+                children: const [HomeTab(), LevelsTab()],
+              ),
+            ),
+            // Softly fades scrolling content into the scaffold colour as it
+            // passes under the floating bar, so edges don't look clipped.
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 120,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        scaffoldColor.withValues(alpha: 0),
+                        scaffoldColor,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
         floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
         floatingActionButton: const _SessionFab(),

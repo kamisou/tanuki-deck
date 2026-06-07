@@ -41,7 +41,6 @@ void main() {
       final lessons = planner.availableLessons(
         all: all,
         progress: const {},
-        maxAccessibleLevel: 3,
       );
       expect(lessons.map((s) => s.id), [1]); // only the kanji
     });
@@ -50,7 +49,6 @@ void main() {
       final lessons = planner.availableLessons(
         all: all,
         progress: {1: state(1, SrsStage.apprentice1)},
-        maxAccessibleLevel: 3,
       );
       expect(lessons.map((s) => s.id), [101]);
     });
@@ -70,22 +68,9 @@ void main() {
       final lessons = planner.availableLessons(
         all: all,
         progress: progress,
-        maxAccessibleLevel: 3,
       );
       // Ordered by level: the level-1 vocab, then the newly-unlocked level-2 kanji.
       expect(lessons.map((s) => s.id), [101, 2]);
-    });
-  });
-
-  group('subscription gating', () {
-    test('levels beyond the accessible max are excluded', () {
-      final progress = {1: state(1, SrsStage.guru1)};
-      final lessons = planner.availableLessons(
-        all: all,
-        progress: progress,
-        maxAccessibleLevel: 1, // free tier capped at level 1
-      );
-      expect(lessons.map((s) => s.id), [101]); // k2 (level 2) excluded
     });
   });
 

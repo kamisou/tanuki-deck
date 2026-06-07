@@ -19,8 +19,6 @@ import 'package:japanese_learning_app/features/progress/application/progress_pro
 import 'package:japanese_learning_app/features/progress/data/progress_sync_data_source.dart';
 import 'package:japanese_learning_app/features/subjects/application/subject_providers.dart';
 import 'package:japanese_learning_app/features/subjects/domain/subject.dart';
-import 'package:japanese_learning_app/features/subscription/application/subscription_providers.dart';
-import 'package:japanese_learning_app/features/subscription/domain/subscription.dart';
 import 'package:mockito/mockito.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -139,10 +137,6 @@ void main() {
               .overrideWithValue(NoopProgressSyncDataSource()),
           activityDataSourceProvider
               .overrideWithValue(NoopActivityDataSource()),
-          // Keep gating offline: free status, no Firestore entitlement stream.
-          subscriptionControllerProvider.overrideWith(
-            () => _FreeSubscriptionController(),
-          ),
           accountDeletionServiceProvider.overrideWithValue(deletion),
         ],
         child: const JapaneseLearningApp(),
@@ -159,12 +153,8 @@ void main() {
     await tester.tap(find.text('Delete account'));
     await tester.pumpAndSettle();
 
-    // The confirm dialog warns about the subscription and offers Delete.
+    // The confirm dialog warns about losing progress and offers Delete.
     expect(find.text('Delete account?'), findsOneWidget);
-    expect(
-      find.textContaining('cancel it separately', findRichText: true),
-      findsOneWidget,
-    );
 
     // Confirm.
     await tester.tap(find.widgetWithText(TextButton, 'Delete'));
@@ -195,9 +185,6 @@ void main() {
               .overrideWithValue(NoopProgressSyncDataSource()),
           activityDataSourceProvider
               .overrideWithValue(NoopActivityDataSource()),
-          subscriptionControllerProvider.overrideWith(
-            () => _FreeSubscriptionController(),
-          ),
           accountDeletionServiceProvider.overrideWithValue(deletion),
         ],
         child: const JapaneseLearningApp(),
@@ -217,11 +204,4 @@ void main() {
     expect(deletion.deleteCalled, isFalse);
     expect(auth.signedOut, isFalse);
   });
-}
-
-/// Subscription controller stub that reports a free (non-blocking) status
-/// without touching the Firestore entitlement stream.
-class _FreeSubscriptionController extends SubscriptionController {
-  @override
-  Future<SubscriptionStatus> build() async => const SubscriptionStatus.free();
 }

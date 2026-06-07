@@ -33,12 +33,6 @@ flutter analyze
 - **Prioritisation:** a Lesson Planner orders available lessons by a curated
   lesson position (priority).
 
-### Monetization
-
-Levels 1–3 are free; further levels are gated behind a
-subscription. The paywall offers monthly and yearly
-plans.
-
 ### Architeture
 
 1. Feature-first with data/domain/presentation divisions, cross-cutting `core/` folder.

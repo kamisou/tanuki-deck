@@ -90,6 +90,17 @@
       table td.col-ty { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
       table td.col-lv { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; text-align: right; }
       .empty { color: var(--muted); font-size: 13px; padding: 12px 0; }
+      .inline-form { display: flex; gap: 10px; align-items: flex-end; }
+      .inline-form .field { flex: 1; margin-bottom: 0; }
+      .inline-form button { width: auto; margin-top: 0; white-space: nowrap; padding: 10px 16px; }
+      #progressTable td.col-when { color: var(--muted); font-size: 12px; white-space: nowrap; }
+      #progressTable select { padding: 6px 8px; font-size: 13px; }
+      #progressTable td.col-due { text-align: center; width: 1%; }
+      #progressTable td.col-save { width: 1%; }
+      #progressTable button { width: auto; margin-top: 0; padding: 7px 12px; font-size: 13px; }
+      #progressTable .rowstatus { font-size: 11px; display: block; margin-top: 4px; }
+      #progressTable .rowstatus.ok { color: var(--ok); }
+      #progressTable .rowstatus.err { color: var(--err); }
     </style>
   </head>
   <body>
@@ -186,6 +197,31 @@
         <button id="advanceSubmit" type="submit">Advance all reviews</button>
         <p id="advanceStatus"></p>
       </form>
+
+      <h2>Edit progress</h2>
+      <form id="progressForm" class="card inline-form" autocomplete="off">
+        <div class="field">
+          <label for="progressUser">User — UID or email</label>
+          <input id="progressUser" type="text" placeholder="abc123… or learner@example.com" />
+        </div>
+        <button id="progressLoad" type="submit">Load progress</button>
+      </form>
+      <p id="progressStatus"></p>
+
+      <div class="table-head" id="progressTableHead" hidden>
+        <h2 style="margin:0">Learned subjects (<span id="progressCount">0</span>)</h2>
+        <input id="progressFilter" type="search" placeholder="Filter by id, character, type…" />
+      </div>
+      <table id="progressTable" hidden>
+        <thead>
+          <tr>
+            <th>ID</th><th>Char</th><th>Type</th><th>Lvl</th>
+            <th>Stage</th><th>Due now</th><th>Available</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="progressBody"></tbody>
+      </table>
+      <p id="progressEmpty" class="empty" hidden>No learned subjects for this user.</p>
     </main>
 
     <script type="module">
@@ -369,6 +405,152 @@
           setAdvanceStatus('✗ Request failed — check the server console.', 'err');
         } finally {
           advanceEls.submit.disabled = false;
+        }
+      });
+
+      // ── Edit progress ────────────────────────────────────────────────────
+      const progressForm = $('progressForm');
+      const pEls = {
+        user: $('progressUser'),
+        load: $('progressLoad'),
+        status: $('progressStatus'),
+        head: $('progressTableHead'),
+        table: $('progressTable'),
+        body: $('progressBody'),
+        empty: $('progressEmpty'),
+        count: $('progressCount'),
+        filter: $('progressFilter'),
+      };
+
+      let progressRows = [];
+      let stageDefs = [];
+      let loadedUser = '';
+
+      function setProgressStatus(msg, kind) {
+        pEls.status.textContent = msg;
+        pEls.status.className = kind ?? '';
+      }
+
+      const fmtWhen = (ms) => {
+        if (ms == null) return '—';
+        const d = new Date(ms);
+        const overdue = ms <= Date.now();
+        return `${d.toLocaleString()}${overdue ? ' (due)' : ''}`;
+      };
+
+      function renderProgress() {
+        const q = pEls.filter.value.trim().toLowerCase();
+        const rows = q
+          ? progressRows.filter(
+              (p) =>
+                String(p.subjectId).includes(q) ||
+                p.characters.toLowerCase().includes(q) ||
+                p.type.toLowerCase().includes(q),
+            )
+          : progressRows;
+
+        pEls.body.innerHTML = '';
+        for (const p of rows) {
+          const tr = document.createElement('tr');
+
+          const options = stageDefs
+            .map(
+              (s, i) =>
+                `<option value="${i}"${i === p.stage ? ' selected' : ''}>` +
+                `${i} · ${s.label}</option>`,
+            )
+            .join('');
+
+          tr.innerHTML =
+            `<td class="col-id">#${p.subjectId}</td>` +
+            `<td class="col-ch">${p.characters}</td>` +
+            `<td class="col-ty">${p.type}</td>` +
+            `<td class="col-lv">${p.level ?? ''}</td>` +
+            `<td><select class="stage">${options}</select></td>` +
+            `<td class="col-due"><input type="checkbox" class="dueNow" /></td>` +
+            `<td class="col-when">${fmtWhen(p.availableAt)}</td>` +
+            `<td class="col-save"><button type="button" class="save">Save</button>` +
+            `<span class="rowstatus"></span></td>`;
+
+          const stageSel = tr.querySelector('.stage');
+          const dueNow = tr.querySelector('.dueNow');
+          const saveBtn = tr.querySelector('.save');
+          const rowStatus = tr.querySelector('.rowstatus');
+
+          saveBtn.addEventListener('click', async () => {
+            const stage = Number(stageSel.value);
+            saveBtn.disabled = true;
+            rowStatus.textContent = 'Saving…';
+            rowStatus.className = 'rowstatus';
+            try {
+              const res = await fetch('/api/progress', {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({
+                  user: loadedUser,
+                  subjectId: p.subjectId,
+                  stage,
+                  dueNow: dueNow.checked,
+                }),
+              });
+              const data = await res.json();
+              if (!res.ok) {
+                rowStatus.textContent = `✗ ${data.error}`;
+                rowStatus.className = 'rowstatus err';
+                return;
+              }
+              p.stage = data.stage;
+              p.availableAt = data.availableAt;
+              tr.querySelector('.col-when').textContent = fmtWhen(p.availableAt);
+              rowStatus.textContent = '✓ Saved';
+              rowStatus.className = 'rowstatus ok';
+            } catch {
+              rowStatus.textContent = '✗ Request failed';
+              rowStatus.className = 'rowstatus err';
+            } finally {
+              saveBtn.disabled = false;
+            }
+          });
+
+          pEls.body.appendChild(tr);
+        }
+
+        pEls.empty.hidden = progressRows.length > 0 || !loadedUser;
+        pEls.table.hidden = rows.length === 0;
+        pEls.head.hidden = progressRows.length === 0;
+        pEls.count.textContent = progressRows.length;
+      }
+
+      pEls.filter.addEventListener('input', renderProgress);
+
+      progressForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const user = pEls.user.value.trim();
+        if (!user) {
+          setProgressStatus('✗ Enter a UID or email.', 'err');
+          return;
+        }
+        pEls.load.disabled = true;
+        setProgressStatus('Loading…');
+        try {
+          const res = await fetch(`/api/progress?user=${encodeURIComponent(user)}`);
+          const data = await res.json();
+          if (!res.ok) {
+            setProgressStatus(`✗ ${data.error}`, 'err');
+            return;
+          }
+          loadedUser = data.userId;
+          stageDefs = data.stages;
+          progressRows = data.progress;
+          renderProgress();
+          setProgressStatus(
+            `Loaded ${progressRows.length} learned subject(s) for ${data.userId}.`,
+            'ok',
+          );
+        } catch {
+          setProgressStatus('✗ Request failed — check the server console.', 'err');
+        } finally {
+          pEls.load.disabled = false;
         }
       });
 

@@ -64,23 +64,16 @@ dependencies:
   google_sign_in: ^7.2.0
   firebase_ai: ^3.12.2
 
-  # --- Monetization ---
-  # Store billing (App Store / Google Play) backing the real
-  # SubscriptionDataSource. The client drives the purchase/restore flow;
-  # entitlement is validated server-side by the play-verifier Cloud Run service
-  # (see backend/play-verifier) and read back via CloudRunEntitlementVerifier.
-  in_app_purchase: ^3.2.3
+  # Analytics, crash reporting and app integrity.
   firebase_analytics: ^12.4.2
   firebase_crashlytics: ^5.2.3
   firebase_app_check: ^0.4.4+2
-  in_app_purchase_android: ^0.5.0+2
   shared_preferences: ^2.5.5
   flutter_local_notifications: ^18.0.1
   flutter_timezone: ^5.1.0
   timezone: ^0.10.1
   haptic_feedback: ^0.6.4+3
   kana_kit: ^2.1.1
-  http: ^1.6.0
   firebase_remote_config: ^6.5.2
 dev_dependencies:
   flutter_test:

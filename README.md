@@ -22,7 +22,6 @@ lib/
     lessons/            Lesson planner (gating/unlocks) + lesson session
     reviews/            Review session controller + quiz screen
     dashboard/          Home screen
-    subscription/       Paywall + entitlement (levels 1–3 free)
   presentation/components/   Reusable widgets
 ```
 
@@ -40,11 +39,9 @@ lib/
 
 Everything external is behind an interface, swappable by overriding its Riverpod
 provider in `ProviderScope` (see `lib/main.dart`). The backend is **Firebase**:
-the catalogue and per-user progress sync read from Firestore, meaning grading
-calls Gemini via Firebase AI Logic (`FirebaseAiMeaningGrader`), and the
-subscription flow is backed by the store billing SDK, with entitlement persisted
-per-user in Firestore. Progress sync still falls back to
-`NoopProgressSyncDataSource` until a user is signed in.
+the catalogue and per-user progress sync read from Firestore, and meaning grading
+calls Gemini via Firebase AI Logic (`FirebaseAiMeaningGrader`). Progress sync
+still falls back to `NoopProgressSyncDataSource` until a user is signed in.
 
 ### Firebase Emulators (development)
 
@@ -65,7 +62,6 @@ emulator, so meaning grading still hits the live Gemini backend.
 | Kanji/vocab catalogue | `SubjectDataSource` | _(none — live)_ `FirestoreSubjectDataSource` | Firestore |
 | Progress sync | `ProgressSyncDataSource` | `NoopProgressSyncDataSource` | Firestore (per-user) |
 | **Meaning grading (LLM)** | `MeaningGrader` | _(none — live)_ `FirebaseAiMeaningGrader` | Firebase AI Logic / Gemini |
-| Subscription | `SubscriptionDataSource` | _(none — live)_ `StoreSubscriptionDataSource` | Store SDK (`in_app_purchase`) + Firestore entitlement (`FirestoreEntitlementVerifier`) |
 
 The reading grader (`ReadingGrader`) is deterministic and needs no backend.
 

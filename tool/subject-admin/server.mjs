@@ -46,6 +46,25 @@ const SUBJECT_TYPES = new Set(['kanji', 'vocabulary']);
 // is null) and must stay untouched when advancing reviews.
 const BURNED_STAGE = 8;
 
+// SRS stages, mirroring lib/core/srs/srs_stage.dart. `interval` is the default
+// time until the next review after landing on this stage, in milliseconds;
+// burned has none. Position is the index in this array.
+const SRS_STAGES = [
+  { label: 'Apprentice I', interval: 4 * 60 * 60 * 1000 },
+  { label: 'Apprentice II', interval: 8 * 60 * 60 * 1000 },
+  { label: 'Apprentice III', interval: 24 * 60 * 60 * 1000 },
+  { label: 'Apprentice IV', interval: 2 * 24 * 60 * 60 * 1000 },
+  { label: 'Guru I', interval: 7 * 24 * 60 * 60 * 1000 },
+  { label: 'Guru II', interval: 14 * 24 * 60 * 60 * 1000 },
+  { label: 'Master', interval: 30 * 24 * 60 * 60 * 1000 },
+  { label: 'Enlightened', interval: 120 * 24 * 60 * 60 * 1000 },
+  { label: 'Burned', interval: null },
+];
+
+// Position at and beyond which an item is "passed" (Guru I), matching
+// SrsStage.isPassed.
+const PASSED_STAGE = 4;
+
 /** Resolves a UID or email to a Firebase Auth UID, validating it exists. */
 async function resolveUserId(identifier) {
   const id = String(identifier ?? '').trim();
@@ -90,6 +109,110 @@ async function advanceReviews(userId) {
   }
 
   return { advanced: pending.length, total: snap.size };
+}
+
+/**
+ * Returns the user's progress docs joined with each subject's characters/type
+ * so the editor can show what it is changing. Sorted by subject id.
+ */
+async function listProgress(userId) {
+  const [progressSnap, subjectsSnap] = await Promise.all([
+    db.collection('users').doc(userId).collection('progress').get(),
+    db.collection(COLLECTION).get(),
+  ]);
+
+  const subjects = new Map();
+  subjectsSnap.forEach((d) => {
+    const data = d.data();
+    subjects.set(Number.parseInt(d.id, 10), {
+      characters: data.characters ?? '',
+      type: data.type ?? '',
+      level: data.level ?? null,
+    });
+  });
+
+  const toMillis = (ts) => (ts ? ts.toMillis() : null);
+
+  return progressSnap.docs
+    .map((d) => {
+      const p = d.data();
+      const subject = subjects.get(p.subjectId) ?? {};
+      return {
+        subjectId: p.subjectId,
+        characters: subject.characters ?? '',
+        type: subject.type ?? '',
+        level: subject.level ?? null,
+        stage: p.stage ?? 0,
+        startedAt: toMillis(p.startedAt),
+        availableAt: toMillis(p.availableAt),
+        passedAt: toMillis(p.passedAt),
+        burnedAt: toMillis(p.burnedAt),
+      };
+    })
+    .sort((a, b) => a.subjectId - b.subjectId);
+}
+
+/**
+ * Moves one progress doc to a chosen SRS stage, recomputing the derived
+ * scheduling fields the way the app does:
+ *   - availableAt: null when burned; otherwise now (dueNow) or now + the new
+ *     stage's default interval.
+ *   - passedAt / burnedAt: set lazily on first reaching that state and then
+ *     preserved (matches ProgressController), cleared when leaving it.
+ * `startedAt` and the answer counters are left untouched.
+ */
+async function setProgressStage({ userId, subjectId, stage, dueNow }) {
+  const id = Number(subjectId);
+  if (!Number.isInteger(id) || id <= 0) {
+    const err = new Error('subjectId must be a positive integer');
+    err.statusCode = 400;
+    throw err;
+  }
+  if (!Number.isInteger(stage) || stage < 0 || stage > BURNED_STAGE) {
+    const err = new Error(`stage must be an integer 0–${BURNED_STAGE}`);
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const ref = db
+    .collection('users')
+    .doc(userId)
+    .collection('progress')
+    .doc(String(id));
+  const existing = await ref.get();
+  if (!existing.exists) {
+    const err = new Error(`no progress for subject ${id} (not yet learned)`);
+    err.statusCode = 404;
+    throw err;
+  }
+  const data = existing.data();
+
+  const now = Timestamp.now();
+  const isBurned = stage === BURNED_STAGE;
+  const isPassed = stage >= PASSED_STAGE;
+
+  let availableAt;
+  if (isBurned) {
+    availableAt = null;
+  } else if (dueNow) {
+    availableAt = now;
+  } else {
+    availableAt = Timestamp.fromMillis(now.toMillis() + SRS_STAGES[stage].interval);
+  }
+
+  const update = {
+    stage,
+    availableAt,
+    passedAt: isPassed ? data.passedAt ?? now : null,
+    burnedAt: isBurned ? data.burnedAt ?? now : null,
+  };
+  await ref.update(update);
+
+  return {
+    subjectId: id,
+    stage,
+    availableAt: availableAt ? availableAt.toMillis() : null,
+  };
 }
 
 /** Parses and validates a posted subject, returning a clean Firestore doc. */
@@ -233,6 +356,26 @@ const server = createServer(async (req, res) => {
         overwritten: existing.exists,
         nextId: (await maxId()) + 1,
       });
+      return;
+    }
+
+    if (req.method === 'GET' && url.pathname === '/api/progress') {
+      const userId = await resolveUserId(url.searchParams.get('user'));
+      const progress = await listProgress(userId);
+      sendJson(res, 200, { userId, stages: SRS_STAGES, progress });
+      return;
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/progress') {
+      const input = await readBody(req);
+      const userId = await resolveUserId(input.user);
+      const result = await setProgressStage({
+        userId,
+        subjectId: input.subjectId,
+        stage: Number(input.stage),
+        dueNow: input.dueNow === true,
+      });
+      sendJson(res, 200, { userId, ...result });
       return;
     }
 

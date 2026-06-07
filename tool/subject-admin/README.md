@@ -46,6 +46,22 @@ collection stays read-only to every app client.
 Re-using an existing id returns a `409` unless you intend to overwrite. The doc
 shape written matches what the app's `FirestoreSubjectDataSource` reads.
 
+### Editing progress
+
+The **Edit progress** section loads a user's learned subjects (by UID or email)
+and lets you move any one to a different SRS stage:
+
+- Pick a **stage** (Apprentice I … Burned) and hit **Save** per row.
+- **Due now** schedules the next review for right now; left unchecked, the next
+  review is set to *now + the new stage's default interval* (Burned has none).
+- `passedAt` / `burnedAt` are set the first time the item reaches Guru / Burned
+  and preserved afterwards, and `startedAt` plus the answer counters are left
+  untouched — mirroring the app's `ProgressController`.
+
+Only subjects the user has already learned (i.e. with an existing
+`users/{uid}/progress/{subjectId}` doc) show up; saving a stage to a subject
+with no progress doc returns `404`.
+
 ## Config
 
 - `GOOGLE_APPLICATION_CREDENTIALS` — path to the service-account key (required).

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
@@ -13,9 +12,10 @@ import '../../subjects/application/subject_providers.dart';
 import '../../subjects/domain/subject.dart';
 import '../application/level_providers.dart';
 
-/// The "Levels" tab: every level in the catalogue, the current one expanded into
-/// its kanji & vocabulary grid (coloured by SRS stage), the rest summarised as
-/// locked / completed / Tanuki Pro cards.
+/// The "Levels" tab: every level in the catalogue rendered as an expandable
+/// card revealing its kanji & vocabulary grid (coloured by SRS stage). The
+/// current level starts expanded; past and future levels start collapsed but can
+/// be expanded or collapsed freely.
 class LevelsTab extends ConsumerWidget {
   const LevelsTab({super.key});
 
@@ -76,11 +76,8 @@ class LevelsTab extends ConsumerWidget {
       );
     }
 
-    final standard = summaries.where((s) => !s.isPro).toList();
-    final pro = summaries.where((s) => s.isPro).toList();
-
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 160),
       children: [
         Text(
           l10n.levelsTitle,
@@ -89,29 +86,13 @@ class LevelsTab extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 20),
-        for (final summary in standard) ...[
-          summary.isCurrent
-              ? _CurrentLevelCard(summary: summary, progress: progress)
-              : _CompactLevelCard(summary: summary, currentLevel: currentLevel),
-          const SizedBox(height: 14),
-        ],
-        if (pro.isNotEmpty) ...[
-          const SizedBox(height: 10),
-          Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 12),
-            child: Text(
-              'TANUKI PRO',
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.4,
-              ),
-            ),
+        for (final summary in summaries) ...[
+          _LevelCard(
+            summary: summary,
+            progress: progress,
+            currentLevel: currentLevel,
           ),
-          for (final summary in pro) ...[
-            _CompactLevelCard(summary: summary, currentLevel: currentLevel),
-            const SizedBox(height: 14),
-          ],
+          const SizedBox(height: 14),
         ],
         _CompactCard(
           icon: Icons.hourglass_bottom_outlined,
@@ -131,96 +112,162 @@ class LevelsTab extends ConsumerWidget {
   }
 }
 
-/// The expanded card for the level the learner is working through.
-class _CurrentLevelCard extends StatelessWidget {
-  const _CurrentLevelCard({required this.summary, required this.progress});
+/// A level card that expands to reveal its kanji & vocabulary grid or collapses
+/// to a one-line summary. The current level starts expanded; past (completed)
+/// and future (locked) levels start collapsed but can be toggled freely.
+class _LevelCard extends StatefulWidget {
+  const _LevelCard({
+    required this.summary,
+    required this.progress,
+    required this.currentLevel,
+  });
 
   final LevelSummary summary;
   final Map<int, ReviewState> progress;
+  final int currentLevel;
+
+  @override
+  State<_LevelCard> createState() => _LevelCardState();
+}
+
+class _LevelCardState extends State<_LevelCard> {
+  late bool _expanded = widget.summary.isCurrent;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
+    final summary = widget.summary;
+    final completed = summary.unlocked && !summary.isCurrent;
+
+    final Color accent = summary.isCurrent
+        ? AppTheme.brand
+        : completed
+        ? FeedbackColors.correct
+        : theme.colorScheme.onSurfaceVariant;
+
+    final String subtitle = switch (summary) {
+      _ when summary.isCurrent => l10n.levelsGuruProgress(
+        summary.guruedItems,
+        summary.totalItems,
+      ),
+      _ when completed => l10n.levelsCompletedSubtitle(summary.totalKanji),
+      _ when summary.level == widget.currentLevel + 1 =>
+        l10n.levelsUnlockSubtitle(widget.currentLevel),
+      _ => l10n.levelsCompletePrevious,
+    };
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _LevelBadge(level: summary.level, color: AppTheme.brand),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                Feedback.forTap(context);
+                setState(() => _expanded = !_expanded);
+              },
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _LevelBadge(level: summary.level, color: accent),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              l10n.levelsLevel(summary.level),
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            if (summary.isCurrent) ...[
+                              const SizedBox(width: 10),
+                              _Tag(
+                                label: l10n.levelsTagCurrent,
+                                color: FeedbackColors.correct,
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  AnimatedRotation(
+                    turns: _expanded ? 0.5 : 0,
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeInOut,
+                    child: Icon(
+                      Icons.expand_more_rounded,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeInOut,
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: double.infinity),
+                child: _expanded
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            l10n.levelsLevel(summary.level),
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.w800,
+                          const SizedBox(height: 14),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(99),
+                            child: LinearProgressIndicator(
+                              value: summary.totalItems == 0
+                                  ? 0
+                                  : summary.guruedItems / summary.totalItems,
+                              minHeight: 8,
+                              backgroundColor:
+                                  theme.colorScheme.surfaceContainerHigh,
+                              color: accent,
                             ),
                           ),
-                          const SizedBox(width: 10),
-                          _Tag(
-                            label: l10n.levelsTagCurrent,
-                            color: FeedbackColors.correct,
-                          ),
+                          if (summary.kanji.isNotEmpty) ...[
+                            const SizedBox(height: 22),
+                            _GridSection(
+                              title: l10n.levelsSectionKanji,
+                              count: summary.kanji.length,
+                              subjects: summary.kanji,
+                              progress: widget.progress,
+                            ),
+                          ],
+                          if (summary.vocabulary.isNotEmpty) ...[
+                            const SizedBox(height: 20),
+                            _GridSection(
+                              title: l10n.levelsSectionVocabulary,
+                              count: summary.vocabulary.length,
+                              subjects: summary.vocabulary,
+                              progress: widget.progress,
+                            ),
+                          ],
+                          const SizedBox(height: 20),
+                          const Divider(),
+                          const SizedBox(height: 14),
+                          const SrsLegend(),
                         ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        l10n.levelsGuruProgress(
-                          summary.guruedItems,
-                          summary.totalItems,
-                        ),
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(99),
-              child: LinearProgressIndicator(
-                value: summary.totalItems == 0
-                    ? 0
-                    : summary.guruedItems / summary.totalItems,
-                minHeight: 8,
-                backgroundColor: theme.colorScheme.surfaceContainerHigh,
-                color: AppTheme.brand,
+                      )
+                    : const SizedBox(width: double.infinity),
               ),
             ),
-            if (summary.kanji.isNotEmpty) ...[
-              const SizedBox(height: 22),
-              _GridSection(
-                title: l10n.levelsSectionKanji,
-                count: summary.kanji.length,
-                subjects: summary.kanji,
-                progress: progress,
-              ),
-            ],
-            if (summary.vocabulary.isNotEmpty) ...[
-              const SizedBox(height: 20),
-              _GridSection(
-                title: l10n.levelsSectionVocabulary,
-                count: summary.vocabulary.length,
-                subjects: summary.vocabulary,
-                progress: progress,
-              ),
-            ],
-            const SizedBox(height: 20),
-            const Divider(),
-            const SizedBox(height: 14),
-            const SrsLegend(),
           ],
         ),
       ),
@@ -352,7 +399,6 @@ class _CompactCard extends StatelessWidget {
     required this.subtitle,
     this.textStyle,
     this.subtitleTextStyle,
-    this.leading,
   });
 
   final IconData icon;
@@ -361,7 +407,6 @@ class _CompactCard extends StatelessWidget {
   final String subtitle;
   final TextStyle? textStyle;
   final TextStyle? subtitleTextStyle;
-  final List<Widget>? leading;
 
   @override
   Widget build(BuildContext context) {
@@ -391,75 +436,9 @@ class _CompactCard extends StatelessWidget {
                 ],
               ),
             ),
-            ...?leading,
           ],
         ),
       ),
-    );
-  }
-}
-
-/// A one-line summary card for a non-current level: completed, locked, or Pro.
-class _CompactLevelCard extends StatelessWidget {
-  const _CompactLevelCard({required this.summary, required this.currentLevel});
-
-  final LevelSummary summary;
-  final int currentLevel;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context)!;
-    final completed = summary.unlocked && !summary.isCurrent;
-
-    final (IconData icon, Color iconColor, String subtitle) = switch (summary) {
-      _ when summary.isPro => (
-        Icons.workspace_premium_rounded,
-        AppTheme.brand,
-        l10n.levelsProSubtitle,
-      ),
-      _ when completed => (
-        Icons.check_circle_rounded,
-        FeedbackColors.correct,
-        l10n.levelsCompletedSubtitle(summary.totalKanji),
-      ),
-      _ when summary.level == currentLevel + 1 => (
-        Icons.lock_outline_rounded,
-        theme.colorScheme.onSurfaceVariant,
-        l10n.levelsUnlockSubtitle(currentLevel),
-      ),
-      _ => (
-        Icons.lock_outline_rounded,
-        theme.colorScheme.onSurfaceVariant,
-        l10n.levelsCompletePrevious,
-      ),
-    };
-
-    final card = _CompactCard(
-      icon: icon,
-      iconColor: iconColor,
-      title: l10n.levelsLevel(summary.level),
-      subtitle: subtitle,
-      textStyle: theme.textTheme.titleMedium?.copyWith(
-        fontWeight: FontWeight.w800,
-      ),
-      subtitleTextStyle: theme.textTheme.bodySmall?.copyWith(
-        color: theme.colorScheme.onSurfaceVariant,
-        height: 1.3,
-      ),
-      leading: summary.isPro
-          ? [
-              const SizedBox(width: 10),
-              const _Tag(label: 'PRO', color: AppTheme.brand),
-            ]
-          : null,
-    );
-
-    if (!summary.isPro) return card;
-    return InkWell(
-      borderRadius: BorderRadius.circular(22),
-      onTap: () => context.push('/paywall'),
-      child: card,
     );
   }
 }

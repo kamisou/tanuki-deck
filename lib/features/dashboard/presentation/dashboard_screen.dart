@@ -4,7 +4,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/config/remote_config.dart';
 import '../../../core/srs/srs_providers.dart';
 import '../../../core/srs/srs_stage.dart';
 import '../../../core/theme/app_theme.dart';
@@ -18,7 +17,6 @@ import '../../levels/application/level_providers.dart';
 import '../../progress/application/progress_controller.dart';
 import '../../reviews/application/review_providers.dart';
 import '../../subjects/application/subject_providers.dart';
-import '../../subscription/application/subscription_providers.dart';
 
 /// The "Home" tab: a snapshot of the learner's day — streak, due reviews,
 /// available lessons, level progress, collection make-up and the week's pace.
@@ -57,64 +55,61 @@ class _HomeBody extends ConsumerWidget {
     final reviews = ref.watch(dueReviewsProvider);
     final streak = ref.watch(currentStreakProvider);
     final levelProgress = ref.watch(currentLevelProgressProvider);
-    final blockedByPaywall = ref.watch(isBlockedByPaywallProvider);
     final now = ref.watch(clockProvider)();
     final locale = Localizations.localeOf(context).toString();
-    final dateLabel = '${DateFormat('EEEE', locale).format(now)} · '
-            '${DateFormat('MMMM', locale).format(now)} ${now.day}'
-        .toUpperCase();
+    final dateLabel =
+        '${DateFormat('EEEE', locale).format(now)} · '
+                '${DateFormat('MMMM', locale).format(now)} ${now.day}'
+            .toUpperCase();
 
     return RefreshIndicator(
       color: AppTheme.brand,
       onRefresh: () => _refreshDashboard(ref),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 120),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 160),
         children: [
           _Header(streak: streak),
-        const SizedBox(height: 24),
-        Text(dateLabel,
+          const SizedBox(height: 24),
+          Text(
+            dateLabel,
             style: theme.textTheme.labelMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
               fontWeight: FontWeight.w700,
               letterSpacing: 1.2,
-            )),
-        const SizedBox(height: 6),
-        Text(
-          streak > 0 ? l10n.dashboardStreakAlive : l10n.dashboardStreakBuild,
-          style: theme.textTheme.displaySmall
-              ?.copyWith(fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 20),
-        _ReviewsHero(dueCount: reviews.length),
-        const SizedBox(height: 16),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: _LessonsCard(
-                  count: lessons.length,
-                  onTap:
-                      lessons.isEmpty ? null : () => context.push('/lessons'),
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(child: _LevelRingCard(progress: levelProgress)),
-            ],
+            ),
           ),
-        ),
-        if (blockedByPaywall) ...[
+          const SizedBox(height: 6),
+          Text(
+            streak > 0 ? l10n.dashboardStreakAlive : l10n.dashboardStreakBuild,
+            style: theme.textTheme.displaySmall?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 20),
+          _ReviewsHero(dueCount: reviews.length),
           const SizedBox(height: 16),
-          _PaywallBanner(
-            freeMaxLevel: ref.watch(appConfigProvider).freeMaxLevel,
-            onTap: () => context.push('/paywall'),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _LessonsCard(
+                    count: lessons.length,
+                    onTap: lessons.isEmpty
+                        ? null
+                        : () => context.push('/lessons'),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(child: _LevelRingCard(progress: levelProgress)),
+              ],
+            ),
           ),
-        ],
-        const SizedBox(height: 16),
-        const _CollectionCard(),
-        const SizedBox(height: 16),
-        const _ThisWeekCard(),
+          const SizedBox(height: 16),
+          const _CollectionCard(),
+          const SizedBox(height: 16),
+          const _ThisWeekCard(),
         ],
       ),
     );
@@ -122,9 +117,9 @@ class _HomeBody extends ConsumerWidget {
 }
 
 /// Re-fetches everything the dashboard derives from: the catalogue, the
-/// learner's progress, subscription status and review activity. Errors are
-/// swallowed so the pull-to-refresh spinner always resolves; the individual
-/// screens surface their own error states.
+/// learner's progress and review activity. Errors are swallowed so the
+/// pull-to-refresh spinner always resolves; the individual screens surface their
+/// own error states.
 Future<void> _refreshDashboard(WidgetRef ref) async {
   // Invalidate the repository, not just allSubjectsProvider: the catalogue is
   // memoized in SubjectRepository._cache, so re-running the provider against the
@@ -132,13 +127,11 @@ Future<void> _refreshDashboard(WidgetRef ref) async {
   // and transitively invalidates allSubjectsProvider.
   ref.invalidate(subjectRepositoryProvider);
   ref.invalidate(progressControllerProvider);
-  ref.invalidate(subscriptionControllerProvider);
   ref.invalidate(activityControllerProvider);
   try {
     await Future.wait([
       ref.read(allSubjectsProvider.future),
       ref.read(progressControllerProvider.future),
-      ref.read(subscriptionControllerProvider.future),
       ref.read(activityControllerProvider.future),
     ]);
   } catch (_) {}
@@ -153,17 +146,21 @@ class _Header extends ConsumerWidget {
     final theme = Theme.of(context);
     return Row(
       children: [
-        SvgPicture.asset('assets/vectors/logo.svg',
-            height: 34, width: 34),
+        SvgPicture.asset('assets/vectors/logo.svg', height: 34, width: 34),
         const SizedBox(width: 10),
-        Text('Tanuki Deck',
-            style: theme.textTheme.titleLarge
-                ?.copyWith(fontWeight: FontWeight.w800)),
+        Text(
+          'Tanuki Deck',
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
+        ),
         const Spacer(),
         _StreakChip(streak: streak),
         IconButton(
-          icon: Icon(Icons.account_circle_outlined,
-              color: theme.colorScheme.onSurfaceVariant),
+          icon: Icon(
+            Icons.account_circle_outlined,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
           tooltip: AppLocalizations.of(context)!.profileTitle,
           onPressed: () => context.push('/profile'),
         ),
@@ -187,15 +184,20 @@ class _StreakChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.local_fire_department_rounded,
-              color: AppTheme.brand, size: 18),
+          const Icon(
+            Icons.local_fire_department_rounded,
+            color: AppTheme.brand,
+            size: 18,
+          ),
           const SizedBox(width: 6),
-          Text('$streak',
-              style: const TextStyle(
-                color: AppTheme.brand,
-                fontWeight: FontWeight.w800,
-                fontSize: 15,
-              )),
+          Text(
+            '$streak',
+            style: const TextStyle(
+              color: AppTheme.brand,
+              fontWeight: FontWeight.w800,
+              fontSize: 15,
+            ),
+          ),
         ],
       ),
     );
@@ -215,8 +217,7 @@ class _ReviewsHero extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final hasDue = dueCount > 0;
 
-    final onColor =
-        hasDue ? Colors.white : theme.colorScheme.onSurfaceVariant;
+    final onColor = hasDue ? Colors.white : theme.colorScheme.onSurfaceVariant;
     final watermark = hasDue ? Colors.white : theme.colorScheme.onSurface;
 
     return DecoratedBox(
@@ -260,7 +261,9 @@ class _ReviewsHero extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      hasDue ? l10n.dashboardReviewsReady : l10n.dashboardAllCaughtUp,
+                      hasDue
+                          ? l10n.dashboardReviewsReady
+                          : l10n.dashboardAllCaughtUp,
                       style: theme.textTheme.labelMedium?.copyWith(
                         color: onColor.withValues(alpha: 0.9),
                         fontWeight: FontWeight.w700,
@@ -273,29 +276,35 @@ class _ReviewsHero extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.baseline,
                         textBaseline: TextBaseline.alphabetic,
                         children: [
-                          Text('$dueCount',
-                              style: theme.textTheme.displayMedium?.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
-                                height: 1,
-                              )),
+                          Text(
+                            '$dueCount',
+                            style: theme.textTheme.displayMedium?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                              height: 1,
+                            ),
+                          ),
                           const SizedBox(width: 10),
                           Padding(
                             padding: const EdgeInsets.only(bottom: 6),
-                            child: Text(l10n.dashboardItemsDueNow,
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  color: Colors.white.withValues(alpha: 0.95),
-                                  fontWeight: FontWeight.w600,
-                                )),
+                            child: Text(
+                              l10n.dashboardItemsDueNow,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                color: Colors.white.withValues(alpha: 0.95),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           ),
                         ],
                       )
                     else
-                      Text(l10n.dashboardNoReviewsDue,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            color: theme.colorScheme.onSurface,
-                            fontWeight: FontWeight.w600,
-                          )),
+                      Text(
+                        l10n.dashboardNoReviewsDue,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: theme.colorScheme.onSurface,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     if (hasDue) ...[
                       const SizedBox(height: 18),
                       _HeroButton(onTap: () => context.push('/reviews')),
@@ -328,15 +337,20 @@ class _HeroButton extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.play_arrow_rounded,
-                  color: Colors.white, size: 22),
+              const Icon(
+                Icons.play_arrow_rounded,
+                color: Colors.white,
+                size: 22,
+              ),
               const SizedBox(width: 8),
-              Text(AppLocalizations.of(context)!.dashboardStartSession,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 16,
-                  )),
+              Text(
+                AppLocalizations.of(context)!.dashboardStartSession,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                ),
+              ),
             ],
           ),
         ),
@@ -397,16 +411,25 @@ class _LessonsCard extends StatelessWidget {
                         : theme.colorScheme.surfaceContainerHigh,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(Icons.menu_book_rounded,
-                      color: onColor, size: 22),
+                  child: Icon(
+                    Icons.menu_book_rounded,
+                    color: onColor,
+                    size: 22,
+                  ),
                 ),
                 const SizedBox(height: 22),
-                Text('$count',
-                    style: theme.textTheme.headlineLarge
-                        ?.copyWith(fontWeight: FontWeight.w800, color: onColor)),
+                Text(
+                  '$count',
+                  style: theme.textTheme.headlineLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: onColor,
+                  ),
+                ),
                 const SizedBox(height: 2),
-                Text(AppLocalizations.of(context)!.dashboardLessonsUnlocked,
-                    style: theme.textTheme.bodyMedium?.copyWith(color: subColor)),
+                Text(
+                  AppLocalizations.of(context)!.dashboardLessonsUnlocked,
+                  style: theme.textTheme.bodyMedium?.copyWith(color: subColor),
+                ),
               ],
             ),
           ),
@@ -445,9 +468,12 @@ class _LevelRingCard extends StatelessWidget {
                       color: AppTheme.brand,
                     ),
                   ),
-                  Text('${progress.guruedItems}/${progress.totalItems}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                          fontWeight: FontWeight.w800)),
+                  Text(
+                    '${progress.guruedItems}/${progress.totalItems}',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -458,15 +484,21 @@ class _LevelRingCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                      AppLocalizations.of(context)!
-                          .dashboardToLevel(progress.nextLevel),
-                      style: theme.textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w800)),
+                    AppLocalizations.of(
+                      context,
+                    )!.dashboardToLevel(progress.nextLevel),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                   const SizedBox(height: 2),
-                  Text(AppLocalizations.of(context)!.dashboardGuruEveryItem,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                          height: 1.3)),
+                  Text(
+                    AppLocalizations.of(context)!.dashboardGuruEveryItem,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      height: 1.3,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -504,22 +536,30 @@ class _CollectionCard extends ConsumerWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(l10n.dashboardYourCollection,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.2,
-                    )),
-                Text(l10n.dashboardItemsCount(total),
-                    style: theme.textTheme.labelMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant)),
+                Text(
+                  l10n.dashboardYourCollection,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+                Text(
+                  l10n.dashboardItemsCount(total),
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 16),
             if (total == 0)
-              Text(l10n.dashboardCompleteLessonToStart,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant))
+              Text(
+                l10n.dashboardCompleteLessonToStart,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              )
             else ...[
               _StackedBar(counts: counts),
               const SizedBox(height: 18),
@@ -571,9 +611,7 @@ class _CollectionLegend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final entries = [
-      ...kSrsCategoryOrder
-    ];
+    final entries = [...kSrsCategoryOrder];
     return Column(
       children: [
         for (var i = 0; i < entries.length; i += 2)
@@ -581,16 +619,19 @@ class _CollectionLegend extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 10),
             child: Row(
               children: [
-                Expanded(child: _LegendStat(
-                  category: entries[i], 
-                  count: counts[entries[i]] ?? 0,
-                )),
+                Expanded(
+                  child: _LegendStat(
+                    category: entries[i],
+                    count: counts[entries[i]] ?? 0,
+                  ),
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: i + 1 < entries.length
                       ? _LegendStat(
                           category: entries[i + 1],
-                          count: counts[entries[i + 1]] ?? 0)
+                          count: counts[entries[i + 1]] ?? 0,
+                        )
                       : const SizedBox.shrink(),
                 ),
               ],
@@ -620,13 +661,19 @@ class _LegendStat extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        Text(srsCategoryLabel(category, AppLocalizations.of(context)!),
-            style: theme.textTheme.bodyMedium
-                ?.copyWith(color: theme.colorScheme.onSurface)),
+        Text(
+          srsCategoryLabel(category, AppLocalizations.of(context)!),
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurface,
+          ),
+        ),
         const Spacer(),
-        Text('$count',
-            style: theme.textTheme.bodyMedium
-                ?.copyWith(fontWeight: FontWeight.w800)),
+        Text(
+          '$count',
+          style: theme.textTheme.bodyMedium?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
+        ),
       ],
     );
   }
@@ -652,15 +699,21 @@ class _ThisWeekCard extends ConsumerWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(l10n.dashboardThisWeek,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.2,
-                    )),
-                Text(l10n.dashboardWeekReviews(week.total),
-                    style: theme.textTheme.labelMedium?.copyWith(
-                        color: AppTheme.brand, fontWeight: FontWeight.w700)),
+                Text(
+                  l10n.dashboardThisWeek,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+                Text(
+                  l10n.dashboardWeekReviews(week.total),
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: AppTheme.brand,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 18),
@@ -670,7 +723,9 @@ class _ThisWeekCard extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   for (final day in week.days)
-                    Expanded(child: _WeekBar(day: day, peak: peak)),
+                    Expanded(
+                      child: _WeekBar(day: day, peak: peak),
+                    ),
                 ],
               ),
             ),
@@ -711,68 +766,16 @@ class _WeekBar extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        Text(day.initial,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: day.isToday
-                  ? AppTheme.brand
-                  : theme.colorScheme.onSurfaceVariant,
-              fontWeight: day.isToday ? FontWeight.w800 : FontWeight.w600,
-            )),
-      ],
-    );
-  }
-}
-
-class _PaywallBanner extends StatelessWidget {
-  const _PaywallBanner({required this.freeMaxLevel, required this.onTap});
-  final int freeMaxLevel;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context)!;
-    return Card(
-      color: AppTheme.brand.withValues(alpha: 0.12),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(22),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Container(
-                height: 42,
-                width: 42,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: AppTheme.brand.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(Icons.workspace_premium_rounded,
-                    color: AppTheme.brand),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(l10n.dashboardUnlockLevel(freeMaxLevel + 1),
-                        style: theme.textTheme.titleSmall
-                            ?.copyWith(fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 2),
-                    Text(l10n.dashboardFreeLevels(freeMaxLevel),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant)),
-                  ],
-                ),
-              ),
-              Icon(Icons.chevron_right_rounded,
-                  color: theme.colorScheme.onSurfaceVariant),
-            ],
+        Text(
+          day.initial,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: day.isToday
+                ? AppTheme.brand
+                : theme.colorScheme.onSurfaceVariant,
+            fontWeight: day.isToday ? FontWeight.w800 : FontWeight.w600,
           ),
         ),
-      ),
+      ],
     );
   }
 }

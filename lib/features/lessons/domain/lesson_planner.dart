@@ -13,8 +13,8 @@ import '../../subjects/domain/subject.dart';
 class LessonPlanner {
   const LessonPlanner();
 
-  /// The highest level the learner has unlocked through progression (ignoring
-  /// subscription). Level 1 is always unlocked.
+  /// The highest level the learner has unlocked through progression. Level 1 is
+  /// always unlocked.
   int unlockedLevel(List<Subject> all, Map<int, ReviewState> progress) {
     var level = 1;
     while (true) {
@@ -43,20 +43,16 @@ class LessonPlanner {
   }
 
   /// Lessons the learner can start now: not yet learned, within the unlocked
-  /// *and* subscription-accessible level, prerequisites met — ordered by
-  /// curated position.
+  /// level, prerequisites met — ordered by curated position.
   List<Subject> availableLessons({
     required List<Subject> all,
     required Map<int, ReviewState> progress,
-    required int maxAccessibleLevel,
   }) {
     final ceiling = unlockedLevel(all, progress);
-    final effectiveCeiling =
-        ceiling < maxAccessibleLevel ? ceiling : maxAccessibleLevel;
 
     final lessons = all.where((s) {
       if (_isLearned(s.id, progress)) return false;
-      if (s.level > effectiveCeiling) return false;
+      if (s.level > ceiling) return false;
       return prerequisitesMet(s, progress);
     }).toList()
       ..sort((a, b) {

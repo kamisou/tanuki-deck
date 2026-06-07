@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/srs/srs_config.dart';
 import '../../../core/theme/app_theme.dart';
@@ -13,9 +12,9 @@ import '../../notifications/application/notification_providers.dart';
 import '../../notifications/domain/notification_settings.dart';
 import '../../settings/application/srs_config_controller.dart';
 
-/// The learner's profile: account actions (Tanuki Pro, sign out, delete account)
-/// and the configurable SRS "Review settings". All entry points that used to
-/// live in the dashboard's overflow menu now live here.
+/// The learner's profile: account actions (sign out, delete account) and the
+/// configurable SRS "Review settings". All entry points that used to live in the
+/// dashboard's overflow menu now live here.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
@@ -78,14 +77,6 @@ class _AccountSection extends ConsumerWidget {
     return Card(
       child: Column(
         children: [
-          _ProfileTile(
-            icon: Icons.workspace_premium_rounded,
-            iconColor: AppTheme.brand,
-            title: l10n.profileTanukiPro,
-            subtitle: l10n.profileTanukiProSubtitle,
-            onTap: () => context.push('/paywall'),
-          ),
-          const Divider(height: 1),
           _ProfileTile(
             icon: Icons.logout_rounded,
             title: l10n.accountSignOut,
@@ -171,9 +162,7 @@ class _DeleteAccountButton extends ConsumerWidget {
   }
 
   /// Confirms then performs account deletion. Warns that progress is erased
-  /// permanently and that an active Play subscription must be cancelled
-  /// separately (deletion is not a refund). On success, signs out — the router
-  /// then redirects to sign-in.
+  /// permanently. On success, signs out — the router then redirects to sign-in.
   Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
@@ -216,28 +205,23 @@ class _ProfileTile extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.onTap,
-    this.subtitle,
-    this.iconColor,
   });
 
   final IconData icon;
   final String title;
-  final String? subtitle;
-  final Color? iconColor;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return ListTile(
-      leading: Icon(icon, color: iconColor ?? theme.colorScheme.onSurface),
+      leading: Icon(icon, color: theme.colorScheme.onSurface),
       title: Text(
         title,
         style: theme.textTheme.titleMedium?.copyWith(
           fontWeight: FontWeight.w600,
         ),
       ),
-      subtitle: subtitle == null ? null : Text(subtitle!),
       trailing: Icon(Icons.chevron_right_rounded,
           color: theme.colorScheme.onSurfaceVariant),
       onTap: onTap,

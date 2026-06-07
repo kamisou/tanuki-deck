@@ -46,7 +46,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get deleteAccountBody =>
-      'Isso apaga permanentemente sua conta e todo o seu progresso de aprendizado. Esta ação não pode ser desfeita.\n\nSe você tiver uma assinatura ativa da Google Play, cancele-a separadamente na Google Play — excluir sua conta não é um reembolso e não interrompe cobranças futuras.';
+      'Isso apaga permanentemente sua conta e todo o seu progresso de aprendizado. Esta ação não pode ser desfeita.';
 
   @override
   String get deleteAccountFailed =>
@@ -107,16 +107,6 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String dashboardWeekReviews(int count) {
     return '$count revisões';
-  }
-
-  @override
-  String dashboardUnlockLevel(int level) {
-    return 'Desbloqueie o nível $level e além';
-  }
-
-  @override
-  String dashboardFreeLevels(int maxFree) {
-    return 'Os níveis 1–$maxFree são gratuitos. Assine para continuar.';
   }
 
   @override
@@ -231,10 +221,6 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get levelsProSubtitle =>
-      'Tanuki Pro · desbloqueie todos os níveis de kanji e vocabulário';
-
-  @override
   String levelsCompletedSubtitle(int count) {
     return 'Concluído · todos os $count kanji em Guru';
   }
@@ -252,7 +238,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get levelsAndMoreSubtitle =>
-      'Tanuki Pro · mais kanji e vocabulário estão sendo vasculhados! Fique atento!';
+      'Mais kanji e vocabulário estão sendo vasculhados! Fique atento!';
 
   @override
   String get levelsEmptyTitle => 'Nenhum nível ainda';
@@ -260,63 +246,6 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get levelsEmptyBody =>
       'O catálogo de kanji e vocabulário está a caminho. Volte em breve para começar a aprender.';
-
-  @override
-  String get paywallTitle => 'Seja Premium';
-
-  @override
-  String get paywallLoadError =>
-      'Não foi possível carregar os detalhes da assinatura. Verifique sua conexão e tente novamente.';
-
-  @override
-  String get paywallHeadline => 'Aprenda o idioma inteiro';
-
-  @override
-  String get paywallBody =>
-      'Os níveis 1–3 são gratuitos. Assine para desbloquear todos os níveis, com significados avaliados por IA que aceitam suas próprias palavras.';
-
-  @override
-  String get paywallPricesError =>
-      'Não foi possível carregar os preços dos planos. Verifique sua conexão e tente novamente.';
-
-  @override
-  String get paywallPlanMonthly => 'Mensal';
-
-  @override
-  String get paywallPlanYearly => 'Anual';
-
-  @override
-  String paywallPerMonth(String price) {
-    return '$price / mês';
-  }
-
-  @override
-  String paywallPerYear(String price) {
-    return '$price / ano';
-  }
-
-  @override
-  String get paywallBestValue => 'Melhor valor';
-
-  @override
-  String get paywallRestore => 'Restaurar compras';
-
-  @override
-  String paywallPurchaseFailed(String error) {
-    return 'Falha na compra: $error';
-  }
-
-  @override
-  String get paywallActive =>
-      'Assinatura ativa — todos os níveis desbloqueados!';
-
-  @override
-  String get paywallSubscribedTitle => 'Você é assinante';
-
-  @override
-  String paywallPlanLine(String plan) {
-    return 'Plano: $plan · todos os níveis desbloqueados';
-  }
 
   @override
   String get signInSubtitle =>
@@ -339,12 +268,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get profileAccountSection => 'CONTA';
-
-  @override
-  String get profileTanukiPro => 'Tanuki Pro';
-
-  @override
-  String get profileTanukiProSubtitle => 'Desbloqueie todos os níveis';
 
   @override
   String get profileReviewSettingsSection => 'AJUSTES DE REVISÃO';

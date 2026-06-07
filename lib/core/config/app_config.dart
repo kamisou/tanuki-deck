@@ -12,16 +12,10 @@ import 'package:equatable/equatable.dart';
 /// `appConfigProvider`.
 class AppConfig extends Equatable {
   const AppConfig({
-    this.freeMaxLevel = defaultFreeMaxLevel,
     this.geminiModelId = defaultGeminiModelId,
     this.meaningGradingEnabled = defaultMeaningGradingEnabled,
     this.googleServerClientId = defaultGoogleServerClientId,
   });
-
-  /// Levels 1 through this number are free; beyond requires a subscription.
-  /// The single source of truth for the built-in default (mirrored by
-  /// `kFreeMaxLevel` in the subscription domain).
-  static const int defaultFreeMaxLevel = 3;
 
   /// Gemini model used by the semantic meaning grader. Flash is fast and cheap —
   /// ample for a yes/no semantic judgement.
@@ -39,9 +33,6 @@ class AppConfig extends Equatable {
   static const String defaultGoogleServerClientId =
       '746595624595-ef3ohon7bedmqcvmlsnrcj834tjagd72.apps.googleusercontent.com';
 
-  /// Levels 1..[freeMaxLevel] are playable without a subscription.
-  final int freeMaxLevel;
-
   /// The Gemini model id the meaning grader talks to.
   final String geminiModelId;
 
@@ -57,5 +48,5 @@ class AppConfig extends Equatable {
 
   @override
   List<Object?> get props =>
-      [freeMaxLevel, geminiModelId, meaningGradingEnabled, googleServerClientId];
+      [geminiModelId, meaningGradingEnabled, googleServerClientId];
 }

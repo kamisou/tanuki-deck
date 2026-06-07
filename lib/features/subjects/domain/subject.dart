@@ -23,7 +23,7 @@ class Subject extends Equatable {
   final int id;
   final SubjectType type;
 
-  /// 1-based level. Levels 1–3 are free; later levels are subscription-gated.
+  /// 1-based level.
   final int level;
 
   /// The displayed character(s): e.g. `一` or `日本`.

@@ -8,7 +8,6 @@ import 'app_config.dart';
 /// configured in the Firebase console exactly. Keep this the single list of
 /// keys the app knows about.
 abstract final class RemoteConfigKeys {
-  static const String freeMaxLevel = 'free_max_level';
   static const String geminiModelId = 'gemini_model_id';
   static const String meaningGradingEnabled = 'meaning_grading_enabled';
   static const String googleServerClientId = 'google_server_client_id';
@@ -18,7 +17,6 @@ abstract final class RemoteConfigKeys {
 /// whenever the server has no value for a key (e.g. offline, or the parameter
 /// hasn't been published yet), so reads are always safe.
 final Map<String, Object> remoteConfigDefaults = {
-  RemoteConfigKeys.freeMaxLevel: AppConfig.defaults.freeMaxLevel,
   RemoteConfigKeys.geminiModelId: AppConfig.defaults.geminiModelId,
   RemoteConfigKeys.meaningGradingEnabled: AppConfig.defaults.meaningGradingEnabled,
   RemoteConfigKeys.googleServerClientId: AppConfig.defaults.googleServerClientId,
@@ -26,17 +24,13 @@ final Map<String, Object> remoteConfigDefaults = {
 
 /// Builds the typed [AppConfig] from the live Remote Config values.
 ///
-/// Reads are defensive: a non-positive [RemoteConfigKeys.freeMaxLevel] (which
-/// would lock every level) falls back to the built-in default rather than
-/// trusting a bad remote value.
+/// Reads are defensive: empty string values fall back to the built-in defaults
+/// rather than trusting a bad remote value.
 AppConfig _appConfigFrom(FirebaseRemoteConfig rc) {
-  final freeMaxLevel = rc.getInt(RemoteConfigKeys.freeMaxLevel);
   final geminiModelId = rc.getString(RemoteConfigKeys.geminiModelId);
   final googleServerClientId =
       rc.getString(RemoteConfigKeys.googleServerClientId);
   return AppConfig(
-    freeMaxLevel:
-        freeMaxLevel > 0 ? freeMaxLevel : AppConfig.defaults.freeMaxLevel,
     geminiModelId: geminiModelId.isNotEmpty
         ? geminiModelId
         : AppConfig.defaults.geminiModelId,

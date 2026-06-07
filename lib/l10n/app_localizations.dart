@@ -173,7 +173,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteAccountBody.
   ///
   /// In en, this message translates to:
-  /// **'This permanently erases your account and all your learning progress. This cannot be undone.\n\nIf you have an active Google Play subscription, cancel it separately in Google Play — deleting your account is not a refund and does not stop future charges.'**
+  /// **'This permanently erases your account and all your learning progress. This cannot be undone.'**
   String get deleteAccountBody;
 
   /// No description provided for @deleteAccountFailed.
@@ -277,18 +277,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} reviews'**
   String dashboardWeekReviews(int count);
-
-  /// No description provided for @dashboardUnlockLevel.
-  ///
-  /// In en, this message translates to:
-  /// **'Unlock Level {level} and beyond'**
-  String dashboardUnlockLevel(int level);
-
-  /// No description provided for @dashboardFreeLevels.
-  ///
-  /// In en, this message translates to:
-  /// **'Levels 1–{maxFree} are free. Subscribe to continue.'**
-  String dashboardFreeLevels(int maxFree);
 
   /// No description provided for @lessonsTitle.
   ///
@@ -482,12 +470,6 @@ abstract class AppLocalizations {
   /// **'{count} locked'**
   String levelsLockedCount(int count);
 
-  /// No description provided for @levelsProSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Tanuki Pro · unlock every level of kanji & vocab'**
-  String get levelsProSubtitle;
-
   /// No description provided for @levelsCompletedSubtitle.
   ///
   /// In en, this message translates to:
@@ -515,7 +497,7 @@ abstract class AppLocalizations {
   /// No description provided for @levelsAndMoreSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Tanuki Pro · more kanji and vocabulary are being scavenged! Keep tuned!'**
+  /// **'More kanji and vocabulary are being scavenged! Keep tuned!'**
   String get levelsAndMoreSubtitle;
 
   /// No description provided for @levelsEmptyTitle.
@@ -529,96 +511,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The kanji and vocabulary catalogue is on its way. Check back soon to start learning.'**
   String get levelsEmptyBody;
-
-  /// No description provided for @paywallTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Go Premium'**
-  String get paywallTitle;
-
-  /// No description provided for @paywallLoadError.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t load subscription details. Check your connection and try again.'**
-  String get paywallLoadError;
-
-  /// No description provided for @paywallHeadline.
-  ///
-  /// In en, this message translates to:
-  /// **'Learn the whole language'**
-  String get paywallHeadline;
-
-  /// No description provided for @paywallBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Levels 1–3 are free. Subscribe to unlock every level, with LLM-graded meanings that accept your own words.'**
-  String get paywallBody;
-
-  /// No description provided for @paywallPricesError.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t load plan prices. Check your connection and try again.'**
-  String get paywallPricesError;
-
-  /// No description provided for @paywallPlanMonthly.
-  ///
-  /// In en, this message translates to:
-  /// **'Monthly'**
-  String get paywallPlanMonthly;
-
-  /// No description provided for @paywallPlanYearly.
-  ///
-  /// In en, this message translates to:
-  /// **'Yearly'**
-  String get paywallPlanYearly;
-
-  /// No description provided for @paywallPerMonth.
-  ///
-  /// In en, this message translates to:
-  /// **'{price} / month'**
-  String paywallPerMonth(String price);
-
-  /// No description provided for @paywallPerYear.
-  ///
-  /// In en, this message translates to:
-  /// **'{price} / year'**
-  String paywallPerYear(String price);
-
-  /// No description provided for @paywallBestValue.
-  ///
-  /// In en, this message translates to:
-  /// **'Best value'**
-  String get paywallBestValue;
-
-  /// No description provided for @paywallRestore.
-  ///
-  /// In en, this message translates to:
-  /// **'Restore purchases'**
-  String get paywallRestore;
-
-  /// No description provided for @paywallPurchaseFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Purchase failed: {error}'**
-  String paywallPurchaseFailed(String error);
-
-  /// No description provided for @paywallActive.
-  ///
-  /// In en, this message translates to:
-  /// **'Subscription active — all levels unlocked!'**
-  String get paywallActive;
-
-  /// No description provided for @paywallSubscribedTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'You\'re subscribed'**
-  String get paywallSubscribedTitle;
-
-  /// No description provided for @paywallPlanLine.
-  ///
-  /// In en, this message translates to:
-  /// **'Plan: {plan} · all levels unlocked'**
-  String paywallPlanLine(String plan);
 
   /// No description provided for @signInSubtitle.
   ///
@@ -655,18 +547,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'ACCOUNT'**
   String get profileAccountSection;
-
-  /// No description provided for @profileTanukiPro.
-  ///
-  /// In en, this message translates to:
-  /// **'Tanuki Pro'**
-  String get profileTanukiPro;
-
-  /// No description provided for @profileTanukiProSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Unlock every level'**
-  String get profileTanukiProSubtitle;
 
   /// No description provided for @profileReviewSettingsSection.
   ///
