@@ -45,10 +45,10 @@ class LessonsScreen extends ConsumerWidget {
                         ? l10n.lessonsNewKanji
                         : l10n.lessonsNewVocabulary,
                     style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          color: AppTheme.brand,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.4,
-                        ),
+                      color: AppTheme.brand,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.4,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   _LessonCard(subject: subject),
@@ -73,7 +73,9 @@ class LessonsScreen extends ConsumerWidget {
                     flex: session.index > 0 ? 2 : 1,
                     child: FilledButton(
                       onPressed: () => _onPrimary(context, session, controller),
-                      child: Text(session.isLast ? l10n.commonFinish : l10n.commonNext),
+                      child: Text(
+                        session.isLast ? l10n.commonFinish : l10n.commonNext,
+                      ),
                     ),
                   ),
                 ],
@@ -154,11 +156,13 @@ class _LessonTopBar extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 14),
-          Text('${index + 1}/$total',
-              style: theme.textTheme.titleSmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w700,
-              )),
+          Text(
+            '${index + 1}/$total',
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         ],
       ),
     );
@@ -201,6 +205,7 @@ class _LessonCard extends StatelessWidget {
       AppTheme.brand.withValues(alpha: 0.16),
       theme.colorScheme.surfaceContainerHigh,
     );
+    final description = subject.descriptionFor(l10n.localeName);
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -233,30 +238,47 @@ class _LessonCard extends StatelessWidget {
                 _DetailLabel(l10n.lessonsDetailMeaning),
                 const SizedBox(height: 6),
                 Text(
-                    subject
-                        .meaningsFor(resolveLanguageCode(
-                            Localizations.localeOf(context)))
-                        .join(', '),
-                    style: theme.textTheme.headlineSmall
-                        ?.copyWith(fontWeight: FontWeight.w800)),
+                  subject
+                      .meaningsFor(
+                        resolveLanguageCode(Localizations.localeOf(context)),
+                      )
+                      .join(', '),
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
                 if (subject.quizzesReading) ...[
                   const SizedBox(height: 18),
                   _DetailLabel(l10n.lessonsDetailReading),
                   const SizedBox(height: 6),
-                  Text(subject.readings.join('、'),
-                      style: japaneseTextStyle(
-                        color: theme.colorScheme.onSurface,
-                        fontSize: 26,
-                        fontWeight: FontWeight.w600,
-                      )),
+                  Text(
+                    subject.readings.join('、'),
+                    style: japaneseTextStyle(
+                      color: theme.colorScheme.onSurface,
+                      fontSize: 26,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ],
-                const SizedBox(height: 18),
+                if (description.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    description,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 8),
                 const Divider(),
                 const SizedBox(height: 14),
                 Row(
                   children: [
-                    Icon(Icons.adjust_rounded,
-                        size: 18, color: theme.colorScheme.onSurfaceVariant),
+                    Icon(
+                      Icons.adjust_rounded,
+                      size: 18,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -264,7 +286,8 @@ class _LessonCard extends StatelessWidget {
                             ? l10n.lessonsQuizMeaningAndReading
                             : l10n.lessonsQuizMeaning,
                         style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant),
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
                   ],
@@ -285,11 +308,13 @@ class _DetailLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Text(text,
-        style: theme.textTheme.labelMedium?.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 1.4,
-        ));
+    return Text(
+      text,
+      style: theme.textTheme.labelMedium?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 1.4,
+      ),
+    );
   }
 }

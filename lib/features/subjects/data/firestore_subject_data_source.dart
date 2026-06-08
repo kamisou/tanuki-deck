@@ -7,7 +7,10 @@ import 'subject_data_source.dart';
 ///
 /// Expects a top-level `subjects` collection where each document holds the
 /// fields of a [Subject] (see [_fromDoc]) and the document **key is the subject
-/// id** (e.g. `subjects/118`).
+/// id** (e.g. `subjects/118`). Reads are sliced by level or by id so the whole
+/// (potentially large) catalogue is never pulled at once; with Firestore offline
+/// persistence enabled, each immutable doc is fetched from the server at most
+/// once per device.
 class FirestoreSubjectDataSource implements SubjectDataSource {
   FirestoreSubjectDataSource(this._firestore);
 
@@ -15,13 +18,55 @@ class FirestoreSubjectDataSource implements SubjectDataSource {
 
   static const _collection = 'subjects';
 
+  /// Firestore caps `whereIn` / `FieldPath.documentId in` filters at 30 values,
+  /// so larger requests are split into chunks and merged.
+  static const _whereInLimit = 30;
+
   CollectionReference<Map<String, dynamic>> get _subjects =>
       _firestore.collection(_collection);
 
   @override
-  Future<List<Subject>> fetchAll() async {
-    final snapshot = await _subjects.get();
-    return snapshot.docs.map((d) => _fromDoc(d.id, d.data())).toList();
+  Future<List<Subject>> fetchByLevels(Iterable<int> levels) async {
+    final unique = levels.toSet().toList();
+    if (unique.isEmpty) return const [];
+    final out = <Subject>[];
+    for (final chunk in _chunks(unique)) {
+      final snapshot = await _subjects.where('level', whereIn: chunk).get();
+      out.addAll(snapshot.docs.map((d) => _fromDoc(d.id, d.data())));
+    }
+    return out;
+  }
+
+  @override
+  Future<List<Subject>> fetchByIds(Iterable<int> ids) async {
+    final unique = ids.toSet().toList();
+    if (unique.isEmpty) return const [];
+    final out = <Subject>[];
+    for (final chunk in _chunks(unique)) {
+      final snapshot = await _subjects
+          .where(FieldPath.documentId,
+              whereIn: chunk.map((id) => '$id').toList())
+          .get();
+      out.addAll(snapshot.docs.map((d) => _fromDoc(d.id, d.data())));
+    }
+    return out;
+  }
+
+  @override
+  Future<int> countSubjectsInLevel(int level) async {
+    final snapshot =
+        await _subjects.where('level', isEqualTo: level).count().get();
+    return snapshot.count ?? 0;
+  }
+
+  @override
+  Future<int> countKanjiInLevel(int level) async {
+    final snapshot = await _subjects
+        .where('level', isEqualTo: level)
+        .where('type', isEqualTo: SubjectType.kanji.name)
+        .count()
+        .get();
+    return snapshot.count ?? 0;
   }
 
   @override
@@ -30,6 +75,13 @@ class FirestoreSubjectDataSource implements SubjectDataSource {
         await _subjects.orderBy('level', descending: true).limit(1).get();
     if (snapshot.docs.isEmpty) return 0;
     return (snapshot.docs.first.data()['level'] as num).toInt();
+  }
+
+  Iterable<List<T>> _chunks<T>(List<T> items) sync* {
+    for (var i = 0; i < items.length; i += _whereInLimit) {
+      yield items.sublist(
+          i, i + _whereInLimit > items.length ? items.length : i + _whereInLimit);
+    }
   }
 
   Subject _fromDoc(String docId, Map<String, dynamic> data) {

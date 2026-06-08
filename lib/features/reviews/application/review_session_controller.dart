@@ -10,6 +10,7 @@ import '../../activity/application/activity_controller.dart';
 import '../../grading/application/grading_providers.dart';
 import '../../grading/domain/meaning_grader.dart';
 import '../../progress/application/progress_controller.dart';
+import '../../subjects/application/subject_providers.dart';
 import '../domain/review_session.dart';
 import 'review_providers.dart';
 
@@ -23,10 +24,57 @@ import 'review_providers.dart';
 class ReviewSessionController extends AutoDisposeNotifier<ReviewSessionState> {
   final _random = Random();
 
+  /// How many due subjects' content to fetch per window.
+  static const _windowSize = 10;
+
+  /// Prefetch the next window once the loaded queue is down to this many items
+  /// (the learner is on the "penultimate fetched" card).
+  static const _prefetchThreshold = 2;
+
+  bool _fetching = false;
+  Future<void>? _pendingFetch;
+
   @override
   ReviewSessionState build() {
-    final due = [...ref.read(dueReviewsProvider)]..shuffle();
-    return ReviewSessionState.initial(due);
+    // Snapshot the due ids once (read, not watch): completing reviews mutates
+    // progress, but the session keeps the queue it started with.
+    final dueIds = [...ref.read(dueReviewIdsProvider)];
+    // Defer the first fetch until after build returns so `state` is available.
+    _pendingFetch = Future.microtask(_fetchNextWindow);
+    return ReviewSessionState.initial(dueIds);
+  }
+
+  /// Completes once the in-flight window of content has loaded — used by the
+  /// screen's loading state (and tests) to know when the next cards are ready.
+  Future<void> get ready => _pendingFetch ?? Future.value();
+
+  /// Fetches the next window of due-subject content and appends it to the queue.
+  /// Requeued items already carry their subject, so only never-fetched ids are
+  /// pulled — content is loaded at most once per subject.
+  Future<void> _fetchNextWindow() async {
+    if (_fetching || state.pendingIds.isEmpty) return;
+    _fetching = true;
+    try {
+      final window = state.pendingIds.take(_windowSize).toList();
+      final subjects =
+          await ref.read(subjectRepositoryProvider).subjectsByIds(window);
+      final items = [for (final s in subjects) ReviewItem(subject: s)]
+        ..shuffle(_random);
+      state = state.copyWith(
+        queue: [...state.queue, ...items],
+        pendingIds: state.pendingIds.skip(window.length).toList(),
+      );
+    } finally {
+      _fetching = false;
+    }
+  }
+
+  /// Pulls the next window in once the loaded queue runs low, so content is
+  /// always ready a step ahead of the learner.
+  void _maybePrefetch() {
+    if (_fetching || state.pendingIds.isEmpty) return;
+    if (state.queue.length > _prefetchThreshold) return;
+    _pendingFetch = _fetchNextWindow();
   }
 
   /// Replaces the front (current) item — used to record task passes/mistakes.
@@ -208,6 +256,8 @@ class ReviewSessionController extends AutoDisposeNotifier<ReviewSessionState> {
       correctItems: state.correctItems + (done.flawless ? 1 : 0),
       clearFeedback: true,
     );
+    // Finishing an item shortens the loaded queue — top it up if running low.
+    _maybePrefetch();
   }
 
   /// Moves the current item to a later position so it returns this session.

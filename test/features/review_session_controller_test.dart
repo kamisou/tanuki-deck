@@ -13,6 +13,8 @@ import 'package:japanese_learning_app/features/progress/domain/review_state.dart
 import 'package:japanese_learning_app/features/reviews/application/review_providers.dart';
 import 'package:japanese_learning_app/features/reviews/application/review_session_controller.dart';
 import 'package:japanese_learning_app/features/reviews/domain/review_session.dart';
+import 'package:japanese_learning_app/features/subjects/application/subject_providers.dart';
+import 'package:japanese_learning_app/features/subjects/data/subject_data_source.dart';
 import 'package:japanese_learning_app/features/subjects/domain/subject.dart';
 
 /// Accepts every meaning, so tests can drive past the meaning task onto the
@@ -44,6 +46,33 @@ class _FailingWriteSync implements ProgressSyncDataSource {
       throw Exception('write failed');
 }
 
+/// Minimal catalogue that serves the test's single subject by id, so the review
+/// session can fetch its content window.
+class _FakeCatalogue implements SubjectDataSource {
+  _FakeCatalogue(this.subjects);
+  final List<Subject> subjects;
+
+  @override
+  Future<List<Subject>> fetchByIds(Iterable<int> ids) async =>
+      subjects.where((s) => ids.contains(s.id)).toList();
+
+  @override
+  Future<List<Subject>> fetchByLevels(Iterable<int> levels) async =>
+      subjects.where((s) => levels.contains(s.level)).toList();
+
+  @override
+  Future<int> countSubjectsInLevel(int level) async =>
+      subjects.where((s) => s.level == level).length;
+
+  @override
+  Future<int> countKanjiInLevel(int level) async => subjects
+      .where((s) => s.level == level && s.type == SubjectType.kanji)
+      .length;
+
+  @override
+  Future<int> maxLevel() async => 1;
+}
+
 /// No-op crash reporter so the save-failure path can record without Firebase.
 class _FakeCrashlytics implements FirebaseCrashlytics {
   @override
@@ -73,7 +102,8 @@ void main() {
   ProviderContainer makeContainer({List<Override> overrides = const []}) {
     final container = ProviderContainer(
       overrides: [
-        dueReviewsProvider.overrideWithValue(const [vocab]),
+        dueReviewIdsProvider.overrideWithValue([vocab.id]),
+        subjectDataSourceProvider.overrideWithValue(_FakeCatalogue(const [vocab])),
         meaningGraderProvider.overrideWithValue(_AcceptAllMeaningGrader()),
         ...overrides,
       ],
@@ -87,6 +117,7 @@ void main() {
   test('a wrong reading clears grading so the learner is not stuck', () async {
     final container = makeContainer();
     final notifier = container.read(reviewSessionControllerProvider.notifier);
+    await notifier.ready; // first content window loaded
 
     // Pass the meaning task to reach the reading task.
     await notifier.submit('water');
@@ -110,6 +141,7 @@ void main() {
   test('next() re-asks the same reading task after a wrong reading', () async {
     final container = makeContainer();
     final notifier = container.read(reviewSessionControllerProvider.notifier);
+    await notifier.ready;
 
     await notifier.submit('water');
     notifier.next();
@@ -128,6 +160,8 @@ void main() {
       subjectId: vocab.id,
       stage: SrsStage.apprentice1,
       startedAt: DateTime(2026),
+      level: 1,
+      type: SubjectType.vocabulary,
       availableAt: DateTime(2026),
     );
     final container = makeContainer(overrides: [
@@ -140,6 +174,7 @@ void main() {
     await container.read(progressControllerProvider.future);
 
     final notifier = container.read(reviewSessionControllerProvider.notifier);
+    await notifier.ready;
     await notifier.submit('water');
     notifier.next();
     await notifier.submit('みず'); // correct reading, but the save will fail

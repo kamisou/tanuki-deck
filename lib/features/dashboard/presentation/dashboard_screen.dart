@@ -25,19 +25,18 @@ class HomeTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final catalogue = ref.watch(allSubjectsProvider);
     final progress = ref.watch(progressControllerProvider);
 
-    if (catalogue.hasError || progress.hasError) {
+    if (progress.hasError) {
       return ErrorRetryView(
         message: AppLocalizations.of(context)!.dashboardLoadError,
         onRetry: () {
-          ref.invalidate(allSubjectsProvider);
+          ref.invalidate(subjectRepositoryProvider);
           ref.invalidate(progressControllerProvider);
         },
       );
     }
-    if (!catalogue.hasValue || !progress.hasValue) {
+    if (!progress.hasValue) {
       return const Center(child: CircularProgressIndicator());
     }
     return const _HomeBody();
@@ -51,10 +50,12 @@ class _HomeBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
-    final lessons = ref.watch(availableLessonsProvider);
-    final reviews = ref.watch(dueReviewsProvider);
+    final lessonCount =
+        ref.watch(availableLessonsProvider).valueOrNull?.length ?? 0;
+    final reviewCount = ref.watch(dueReviewCountProvider);
     final streak = ref.watch(currentStreakProvider);
-    final levelProgress = ref.watch(currentLevelProgressProvider);
+    final levelProgress = ref.watch(currentLevelProgressProvider).valueOrNull ??
+        const LevelProgress(currentLevel: 1, guruedItems: 0, totalItems: 0);
     final now = ref.watch(clockProvider)();
     final locale = Localizations.localeOf(context).toString();
     final dateLabel =
@@ -87,7 +88,7 @@ class _HomeBody extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 20),
-          _ReviewsHero(dueCount: reviews.length),
+          _ReviewsHero(dueCount: reviewCount),
           const SizedBox(height: 16),
           IntrinsicHeight(
             child: Row(
@@ -95,8 +96,8 @@ class _HomeBody extends ConsumerWidget {
               children: [
                 Expanded(
                   child: _LessonsCard(
-                    count: lessons.length,
-                    onTap: lessons.isEmpty
+                    count: lessonCount,
+                    onTap: lessonCount == 0
                         ? null
                         : () => context.push('/lessons'),
                   ),
@@ -121,18 +122,16 @@ class _HomeBody extends ConsumerWidget {
 /// pull-to-refresh spinner always resolves; the individual screens surface their
 /// own error states.
 Future<void> _refreshDashboard(WidgetRef ref) async {
-  // Invalidate the repository, not just allSubjectsProvider: the catalogue is
-  // memoized in SubjectRepository._cache, so re-running the provider against the
-  // same repo instance returns stale data. Rebuilding the repo drops the cache
-  // and transitively invalidates allSubjectsProvider.
+  // Rebuild the repository so its in-memory slice cache is dropped and the
+  // catalogue is re-read; progress and activity reload from their sources.
   ref.invalidate(subjectRepositoryProvider);
   ref.invalidate(progressControllerProvider);
   ref.invalidate(activityControllerProvider);
   try {
     await Future.wait([
-      ref.read(allSubjectsProvider.future),
       ref.read(progressControllerProvider.future),
       ref.read(activityControllerProvider.future),
+      ref.read(availableLessonsProvider.future),
     ]);
   } catch (_) {}
 }

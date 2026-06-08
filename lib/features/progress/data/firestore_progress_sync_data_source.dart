@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../core/srs/srs_stage.dart';
+import '../../subjects/domain/subject.dart';
 import '../domain/review_state.dart';
 import 'progress_sync_data_source.dart';
 
@@ -8,7 +9,9 @@ import 'progress_sync_data_source.dart';
 ///
 /// Each [ReviewState] is stored as a document at
 /// `users/{userId}/progress/{subjectId}`. Dates are stored as native Firestore
-/// [Timestamp] fields so they are queryable and orderable server-side.
+/// [Timestamp] fields; `level`/`type` are denormalised from the subject so
+/// per-level gating and stats can be derived from progress alone, without
+/// reading the catalogue.
 class FirestoreProgressSyncDataSource implements ProgressSyncDataSource {
   FirestoreProgressSyncDataSource(this._firestore, this.userId);
 
@@ -46,6 +49,8 @@ class FirestoreProgressSyncDataSource implements ProgressSyncDataSource {
   Map<String, dynamic> _toDocument(ReviewState state) => {
         'subjectId': state.subjectId,
         'stage': state.stage.position,
+        'level': state.level,
+        'type': state.type.name,
         'startedAt': Timestamp.fromDate(state.startedAt),
         'availableAt': _toTimestamp(state.availableAt),
         'passedAt': _toTimestamp(state.passedAt),
@@ -59,6 +64,8 @@ class FirestoreProgressSyncDataSource implements ProgressSyncDataSource {
   ReviewState _fromDocument(Map<String, dynamic> json) => ReviewState(
         subjectId: json['subjectId'] as int,
         stage: SrsStage.fromPosition(json['stage'] as int),
+        level: (json['level'] as num).toInt(),
+        type: SubjectType.values.byName(json['type'] as String),
         startedAt: _toDate(json['startedAt'])!,
         availableAt: _toDate(json['availableAt']),
         passedAt: _toDate(json['passedAt']),

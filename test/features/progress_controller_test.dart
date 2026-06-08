@@ -6,6 +6,7 @@ import 'package:japanese_learning_app/features/progress/application/progress_con
 import 'package:japanese_learning_app/features/progress/application/progress_providers.dart';
 import 'package:japanese_learning_app/features/progress/data/progress_sync_data_source.dart';
 import 'package:japanese_learning_app/features/progress/domain/review_state.dart';
+import 'package:japanese_learning_app/features/subjects/domain/subject.dart';
 
 /// Sync source that loads a fixed remote copy but fails every write — models a
 /// backend that is reachable for reads but rejects/loses writes.
@@ -28,6 +29,14 @@ class _FailingWriteSync implements ProgressSyncDataSource {
 void main() {
   final clock = DateTime(2026, 1, 1, 12);
 
+  Subject subject(int id) => Subject(
+        id: id,
+        type: SubjectType.kanji,
+        level: 1,
+        characters: '一',
+        meanings: const {'en': ['one']},
+      );
+
   ProviderContainer makeContainer(ProgressSyncDataSource sync) {
     final container = ProviderContainer(
       overrides: [
@@ -47,7 +56,8 @@ void main() {
 
     final notifier = container.read(progressControllerProvider.notifier);
 
-    await expectLater(notifier.completeLesson(1), throwsA(isA<Exception>()));
+    await expectLater(
+        notifier.completeLesson(subject(1)), throwsA(isA<Exception>()));
 
     // The failed write must not be reflected locally — online only means the
     // server is the source of truth.
@@ -63,7 +73,7 @@ void main() {
     final notifier = container.read(progressControllerProvider.notifier);
 
     await expectLater(
-      notifier.completeLessons([1, 2, 3]),
+      notifier.completeLessons([subject(1), subject(2), subject(3)]),
       throwsA(isA<Exception>()),
     );
 
@@ -77,6 +87,8 @@ void main() {
       subjectId: 1,
       stage: SrsStage.apprentice1,
       startedAt: clock,
+      level: 1,
+      type: SubjectType.kanji,
       availableAt: clock,
     );
     final container = makeContainer(_FailingWriteSync(remote: [existing]));

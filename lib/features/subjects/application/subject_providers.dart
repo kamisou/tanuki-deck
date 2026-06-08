@@ -16,7 +16,21 @@ final subjectRepositoryProvider = Provider<SubjectRepository>((ref) {
   return SubjectRepository(ref.watch(subjectDataSourceProvider));
 });
 
-/// All subjects in the catalogue.
-final allSubjectsProvider = FutureProvider<List<Subject>>((ref) async {
-  return ref.watch(subjectRepositoryProvider).getAll();
+/// The highest level present in the catalogue.
+final maxLevelProvider = FutureProvider<int>((ref) {
+  return ref.watch(subjectRepositoryProvider).maxLevel();
+});
+
+/// The subjects in a single level, loaded (and cached) on demand. The Levels tab
+/// watches this per card so a level's grid is only read when its card expands.
+final levelSubjectsProvider =
+    FutureProvider.family<List<Subject>, int>((ref, level) {
+  return ref.watch(subjectRepositoryProvider).levelSubjects(level);
+});
+
+/// The subjects with the given ids, loaded (and cached) on demand. Backs review
+/// session windows, which fetch a handful of due subjects at a time.
+final subjectsByIdsProvider =
+    FutureProvider.family<List<Subject>, List<int>>((ref, ids) {
+  return ref.watch(subjectRepositoryProvider).subjectsByIds(ids);
 });

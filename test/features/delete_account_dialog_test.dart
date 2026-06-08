@@ -118,7 +118,12 @@ void main() {
   testWidgets('Delete account confirm calls the service then signs out',
       (tester) async {
     final catalogue = MockSubjectDataSource();
-    when(catalogue.fetchAll()).thenAnswer((_) async => _fakeCatalogue);
+    when(catalogue.fetchByLevels(any)).thenAnswer((_) async => _fakeCatalogue);
+    when(catalogue.fetchByIds(any)).thenAnswer((_) async => _fakeCatalogue);
+    when(catalogue.countKanjiInLevel(any))
+        .thenAnswer((inv) async => inv.positionalArguments.first == 1 ? 1 : 0);
+    when(catalogue.countSubjectsInLevel(any))
+        .thenAnswer((inv) async => inv.positionalArguments.first == 1 ? 2 : 0);
     when(catalogue.maxLevel()).thenAnswer((_) async => 1);
 
     final deletion = _FakeDeletionService();
@@ -166,7 +171,12 @@ void main() {
 
   testWidgets('Cancel does not delete', (tester) async {
     final catalogue = MockSubjectDataSource();
-    when(catalogue.fetchAll()).thenAnswer((_) async => _fakeCatalogue);
+    when(catalogue.fetchByLevels(any)).thenAnswer((_) async => _fakeCatalogue);
+    when(catalogue.fetchByIds(any)).thenAnswer((_) async => _fakeCatalogue);
+    when(catalogue.countKanjiInLevel(any))
+        .thenAnswer((inv) async => inv.positionalArguments.first == 1 ? 1 : 0);
+    when(catalogue.countSubjectsInLevel(any))
+        .thenAnswer((inv) async => inv.positionalArguments.first == 1 ? 2 : 0);
     when(catalogue.maxLevel()).thenAnswer((_) async => 1);
 
     final deletion = _FakeDeletionService();

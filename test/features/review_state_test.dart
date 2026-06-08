@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:japanese_learning_app/core/srs/srs_stage.dart';
 import 'package:japanese_learning_app/features/progress/domain/review_state.dart';
+import 'package:japanese_learning_app/features/subjects/domain/subject.dart';
 
 void main() {
   group('ReviewState.copyWith', () {
@@ -8,6 +9,8 @@ void main() {
       subjectId: 1,
       stage: SrsStage.apprentice1,
       startedAt: DateTime(2026),
+      level: 1,
+      type: SubjectType.kanji,
       availableAt: DateTime(2026, 1, 2),
     );
 

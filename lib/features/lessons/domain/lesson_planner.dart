@@ -44,11 +44,16 @@ class LessonPlanner {
 
   /// Lessons the learner can start now: not yet learned, within the unlocked
   /// level, prerequisites met — ordered by curated position.
+  ///
+  /// [unlockedLevel] may be supplied when the caller has already computed the
+  /// ceiling (e.g. from aggregates, when only a slice of the catalogue is
+  /// loaded); otherwise it is derived from [all].
   List<Subject> availableLessons({
     required List<Subject> all,
     required Map<int, ReviewState> progress,
+    int? unlockedLevel,
   }) {
-    final ceiling = unlockedLevel(all, progress);
+    final ceiling = unlockedLevel ?? this.unlockedLevel(all, progress);
 
     final lessons = all.where((s) {
       if (_isLearned(s.id, progress)) return false;

@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../core/srs/srs_stage.dart';
+import '../../subjects/domain/subject.dart';
 
 /// Sentinel marking a [ReviewState.copyWith] argument as "not provided", so an
 /// explicit `null` can clear a nullable field instead of being ignored.
@@ -10,11 +11,18 @@ const Object _unset = Object();
 ///
 /// A subject has a [ReviewState] once its lesson is complete ("learned"). The
 /// [stage] and [availableAt] drive the review queue; the counters feed stats.
+///
+/// [level] and [type] are denormalised copies of the subject's, stored so the
+/// backend can answer gating/stats questions ("how many gurued kanji in level 5",
+/// "what's due now") with server-side queries and aggregates, without the client
+/// having to load the catalogue to map each id back to a level.
 class ReviewState extends Equatable {
   const ReviewState({
     required this.subjectId,
     required this.stage,
     required this.startedAt,
+    required this.level,
+    required this.type,
     this.availableAt,
     this.passedAt,
     this.burnedAt,
@@ -26,6 +34,10 @@ class ReviewState extends Equatable {
 
   final int subjectId;
   final SrsStage stage;
+
+  /// Denormalised from the subject — see the class doc.
+  final int level;
+  final SubjectType type;
 
   /// When the lesson was completed and the item entered the SRS.
   final DateTime startedAt;
@@ -65,6 +77,8 @@ class ReviewState extends Equatable {
       subjectId: subjectId,
       stage: stage ?? this.stage,
       startedAt: startedAt,
+      level: level,
+      type: type,
       availableAt:
           identical(availableAt, _unset) ? this.availableAt : availableAt as DateTime?,
       passedAt:
@@ -83,6 +97,8 @@ class ReviewState extends Equatable {
         subjectId,
         stage,
         startedAt,
+        level,
+        type,
         availableAt,
         passedAt,
         burnedAt,

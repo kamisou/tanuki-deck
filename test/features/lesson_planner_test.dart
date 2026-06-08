@@ -33,8 +33,15 @@ void main() {
   );
   const all = [k1, v1, k2];
 
-  ReviewState state(int id, SrsStage stage) =>
-      ReviewState(subjectId: id, stage: stage, startedAt: DateTime(2026, 5));
+  ReviewState state(int id, SrsStage stage,
+          {int level = 1, SubjectType type = SubjectType.kanji}) =>
+      ReviewState(
+        subjectId: id,
+        stage: stage,
+        startedAt: DateTime(2026, 5),
+        level: level,
+        type: type,
+      );
 
   group('prerequisite gating', () {
     test('vocabulary is locked until its component kanji is learned', () {

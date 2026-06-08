@@ -91,6 +91,14 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
       );
     }
 
+    // No loaded card yet, but more due items are on the way: show a spinner while
+    // the next window of content is fetched.
+    if (state.isLoadingMore) {
+      return const Scaffold(
+        body: SafeArea(child: Center(child: CircularProgressIndicator())),
+      );
+    }
+
     final subject = state.currentSubject!;
     final stageCategory =
         ref

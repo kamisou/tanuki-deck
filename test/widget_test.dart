@@ -106,7 +106,12 @@ void main() {
 
   testWidgets('app boots to the dashboard when signed in', (tester) async {
     final catalogue = MockSubjectDataSource();
-    when(catalogue.fetchAll()).thenAnswer((_) async => _fakeCatalogue);
+    when(catalogue.fetchByLevels(any)).thenAnswer((_) async => _fakeCatalogue);
+    when(catalogue.fetchByIds(any)).thenAnswer((_) async => _fakeCatalogue);
+    when(catalogue.countKanjiInLevel(any))
+        .thenAnswer((inv) async => inv.positionalArguments.first == 1 ? 1 : 0);
+    when(catalogue.countSubjectsInLevel(any))
+        .thenAnswer((inv) async => inv.positionalArguments.first == 1 ? 2 : 0);
     when(catalogue.maxLevel()).thenAnswer((_) async => 1);
 
     await tester.pumpWidget(

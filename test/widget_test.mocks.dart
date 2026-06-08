@@ -31,15 +31,44 @@ import 'package:mockito/mockito.dart' as _i1;
 /// See the documentation for Mockito's code generation for more information.
 class MockSubjectDataSource extends _i1.Mock implements _i2.SubjectDataSource {
   @override
-  _i3.Future<List<_i4.Subject>> fetchAll() =>
+  _i3.Future<List<_i4.Subject>> fetchByLevels(Iterable<int>? levels) =>
       (super.noSuchMethod(
-            Invocation.method(#fetchAll, []),
+            Invocation.method(#fetchByLevels, [levels]),
             returnValue: _i3.Future<List<_i4.Subject>>.value(<_i4.Subject>[]),
             returnValueForMissingStub: _i3.Future<List<_i4.Subject>>.value(
               <_i4.Subject>[],
             ),
           )
           as _i3.Future<List<_i4.Subject>>);
+
+  @override
+  _i3.Future<List<_i4.Subject>> fetchByIds(Iterable<int>? ids) =>
+      (super.noSuchMethod(
+            Invocation.method(#fetchByIds, [ids]),
+            returnValue: _i3.Future<List<_i4.Subject>>.value(<_i4.Subject>[]),
+            returnValueForMissingStub: _i3.Future<List<_i4.Subject>>.value(
+              <_i4.Subject>[],
+            ),
+          )
+          as _i3.Future<List<_i4.Subject>>);
+
+  @override
+  _i3.Future<int> countSubjectsInLevel(int? level) =>
+      (super.noSuchMethod(
+            Invocation.method(#countSubjectsInLevel, [level]),
+            returnValue: _i3.Future<int>.value(0),
+            returnValueForMissingStub: _i3.Future<int>.value(0),
+          )
+          as _i3.Future<int>);
+
+  @override
+  _i3.Future<int> countKanjiInLevel(int? level) =>
+      (super.noSuchMethod(
+            Invocation.method(#countKanjiInLevel, [level]),
+            returnValue: _i3.Future<int>.value(0),
+            returnValueForMissingStub: _i3.Future<int>.value(0),
+          )
+          as _i3.Future<int>);
 
   @override
   _i3.Future<int> maxLevel() =>

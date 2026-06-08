@@ -23,23 +23,23 @@ class LevelsTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
-    final catalogue = ref.watch(allSubjectsProvider);
-    final summaries = ref.watch(levelSummariesProvider);
-    final currentLevel = ref.watch(unlockedLevelProvider);
+    final summariesAsync = ref.watch(levelSummariesProvider);
+    final currentLevel = ref.watch(unlockedLevelProvider).valueOrNull ?? 1;
     final progress =
         ref.watch(progressControllerProvider).valueOrNull ?? const {};
 
-    if (catalogue.hasError) {
+    if (summariesAsync.hasError) {
       return ErrorRetryView(
         message: l10n.levelsLoadError,
         onRetry: () {
-          ref.invalidate(allSubjectsProvider);
+          ref.invalidate(subjectRepositoryProvider);
           ref.invalidate(progressControllerProvider);
         },
       );
     }
 
-    if (catalogue.isLoading) {
+    final summaries = summariesAsync.valueOrNull;
+    if (summaries == null) {
       return const Center(child: CircularProgressIndicator());
     }
 
@@ -94,19 +94,6 @@ class LevelsTab extends ConsumerWidget {
           ),
           const SizedBox(height: 14),
         ],
-        _CompactCard(
-          icon: Icons.hourglass_bottom_outlined,
-          iconColor: theme.colorScheme.onSurfaceVariant,
-          title: l10n.levelsAndMore,
-          subtitle: l10n.levelsAndMoreSubtitle,
-          textStyle: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
-          subtitleTextStyle: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-            height: 1.3,
-          ),
-        ),
       ],
     );
   }
@@ -115,7 +102,11 @@ class LevelsTab extends ConsumerWidget {
 /// A level card that expands to reveal its kanji & vocabulary grid or collapses
 /// to a one-line summary. The current level starts expanded; past (completed)
 /// and future (locked) levels start collapsed but can be toggled freely.
-class _LevelCard extends StatefulWidget {
+///
+/// The grid's subjects are loaded lazily on expand (via [levelSubjectsProvider]),
+/// so the Levels tab renders every level's header from counts alone and only
+/// reads a level's documents when its card is opened.
+class _LevelCard extends ConsumerStatefulWidget {
   const _LevelCard({
     required this.summary,
     required this.progress,
@@ -127,10 +118,10 @@ class _LevelCard extends StatefulWidget {
   final int currentLevel;
 
   @override
-  State<_LevelCard> createState() => _LevelCardState();
+  ConsumerState<_LevelCard> createState() => _LevelCardState();
 }
 
-class _LevelCardState extends State<_LevelCard> {
+class _LevelCardState extends ConsumerState<_LevelCard> {
   late bool _expanded = widget.summary.isCurrent;
 
   @override
@@ -228,37 +219,10 @@ class _LevelCardState extends State<_LevelCard> {
                     ? Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const SizedBox(height: 14),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(99),
-                            child: LinearProgressIndicator(
-                              value: summary.totalItems == 0
-                                  ? 0
-                                  : summary.guruedItems / summary.totalItems,
-                              minHeight: 8,
-                              backgroundColor:
-                                  theme.colorScheme.surfaceContainerHigh,
-                              color: accent,
-                            ),
+                          _LevelGrids(
+                            level: summary.level,
+                            progress: widget.progress,
                           ),
-                          if (summary.kanji.isNotEmpty) ...[
-                            const SizedBox(height: 22),
-                            _GridSection(
-                              title: l10n.levelsSectionKanji,
-                              count: summary.kanji.length,
-                              subjects: summary.kanji,
-                              progress: widget.progress,
-                            ),
-                          ],
-                          if (summary.vocabulary.isNotEmpty) ...[
-                            const SizedBox(height: 20),
-                            _GridSection(
-                              title: l10n.levelsSectionVocabulary,
-                              count: summary.vocabulary.length,
-                              subjects: summary.vocabulary,
-                              progress: widget.progress,
-                            ),
-                          ],
                           const SizedBox(height: 20),
                           const Divider(),
                           const SizedBox(height: 14),
@@ -271,6 +235,70 @@ class _LevelCardState extends State<_LevelCard> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Loads a level's subjects on demand and renders the kanji & vocabulary grids.
+/// Shows a small spinner while the level's documents are fetched.
+class _LevelGrids extends ConsumerWidget {
+  const _LevelGrids({required this.level, required this.progress});
+
+  final int level;
+  final Map<int, ReviewState> progress;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final subjectsAsync = ref.watch(levelSubjectsProvider(level));
+
+    return subjectsAsync.when(
+      loading: () => const Padding(
+        padding: EdgeInsets.symmetric(vertical: 28),
+        child: Center(child: CircularProgressIndicator()),
+      ),
+      error: (_, _) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 20),
+        child: Text(
+          l10n.levelsLoadError,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+        ),
+      ),
+      data: (subjects) {
+        final kanji = subjects
+            .where((s) => s.type == SubjectType.kanji)
+            .toList()
+          ..sort((a, b) => a.id.compareTo(b.id));
+        final vocab = subjects
+            .where((s) => s.type == SubjectType.vocabulary)
+            .toList()
+          ..sort((a, b) => a.id.compareTo(b.id));
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (kanji.isNotEmpty) ...[
+              const SizedBox(height: 22),
+              _GridSection(
+                title: l10n.levelsSectionKanji,
+                count: kanji.length,
+                subjects: kanji,
+                progress: progress,
+              ),
+            ],
+            if (vocab.isNotEmpty) ...[
+              const SizedBox(height: 20),
+              _GridSection(
+                title: l10n.levelsSectionVocabulary,
+                count: vocab.length,
+                subjects: vocab,
+                progress: progress,
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }
@@ -386,59 +414,6 @@ class _GridSectionState extends State<_GridSection> {
             ),
           ),
       ],
-    );
-  }
-}
-
-/// A one-line summary card.
-class _CompactCard extends StatelessWidget {
-  const _CompactCard({
-    required this.icon,
-    required this.iconColor,
-    required this.title,
-    required this.subtitle,
-    this.textStyle,
-    this.subtitleTextStyle,
-  });
-
-  final IconData icon;
-  final Color iconColor;
-  final String title;
-  final String subtitle;
-  final TextStyle? textStyle;
-  final TextStyle? subtitleTextStyle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Container(
-              height: 56,
-              width: 56,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: iconColor.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Icon(icon, color: iconColor),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: textStyle),
-                  const SizedBox(height: 2),
-                  Text(subtitle, style: subtitleTextStyle),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

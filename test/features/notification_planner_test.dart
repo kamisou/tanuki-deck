@@ -3,6 +3,7 @@ import 'package:japanese_learning_app/core/srs/srs_stage.dart';
 import 'package:japanese_learning_app/features/notifications/domain/notification_planner.dart';
 import 'package:japanese_learning_app/features/notifications/domain/notification_settings.dart';
 import 'package:japanese_learning_app/features/progress/domain/review_state.dart';
+import 'package:japanese_learning_app/features/subjects/domain/subject.dart';
 
 void main() {
   const planner = NotificationPlanner();
@@ -17,6 +18,8 @@ void main() {
         subjectId: id,
         stage: stage,
         startedAt: DateTime(2026, 5),
+        level: 1,
+        type: SubjectType.kanji,
         availableAt: availableAt,
       );
 

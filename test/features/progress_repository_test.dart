@@ -3,6 +3,7 @@ import 'package:japanese_learning_app/core/srs/srs_stage.dart';
 import 'package:japanese_learning_app/features/progress/data/progress_sync_data_source.dart';
 import 'package:japanese_learning_app/features/progress/domain/progress_repository.dart';
 import 'package:japanese_learning_app/features/progress/domain/review_state.dart';
+import 'package:japanese_learning_app/features/subjects/domain/subject.dart';
 
 /// Sync source that returns a fixed remote copy and records what was pushed.
 class _FakeSyncDataSource implements ProgressSyncDataSource {
@@ -25,6 +26,8 @@ void main() {
         subjectId: id,
         stage: SrsStage.apprentice1,
         startedAt: DateTime(2026),
+        level: 1,
+        type: SubjectType.kanji,
       );
 
   group('ProgressRepository.load', () {

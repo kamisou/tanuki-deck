@@ -33,7 +33,6 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         body: Stack(
           children: [
             SafeArea(
-              bottom: false,
               child: IndexedStack(
                 index: _index,
                 children: const [HomeTab(), LevelsTab()],
@@ -84,14 +83,15 @@ class _SessionFab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final reviews = ref.watch(dueReviewsProvider);
-    final lessons = ref.watch(availableLessonsProvider);
+    final reviewCount = ref.watch(dueReviewCountProvider);
+    final lessonCount =
+        ref.watch(availableLessonsProvider).valueOrNull?.length ?? 0;
 
-    final String? target = reviews.isNotEmpty
+    final String? target = reviewCount > 0
         ? '/reviews'
-        : (lessons.isNotEmpty ? '/lessons' : null);
+        : (lessonCount > 0 ? '/lessons' : null);
     final enabled = target != null;
-    final emphasised = reviews.isNotEmpty;
+    final emphasised = reviewCount > 0;
 
     return Padding(
       padding: const EdgeInsets.only(top: 4),

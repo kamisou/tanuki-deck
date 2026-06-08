@@ -6,13 +6,16 @@ import '../../progress/domain/review_state.dart';
 import '../../subjects/application/subject_providers.dart';
 import '../../subjects/domain/subject.dart';
 
-/// Everything the Levels screen needs to render one level: its subjects, how
-/// far through it the learner is, and whether it's unlocked.
+/// A level's headline numbers for the Levels tab — counts and progress, but
+/// **not** the subject documents themselves. Counts come from catalogue
+/// aggregates and the in-memory progress map, so the whole list renders without
+/// reading any subject docs; a card loads its subjects (via
+/// [levelSubjectsProvider]) only when it is expanded.
 class LevelSummary {
   const LevelSummary({
     required this.level,
-    required this.kanji,
-    required this.vocabulary,
+    required this.kanjiCount,
+    required this.vocabCount,
     required this.unlocked,
     required this.isCurrent,
     required this.guruedKanji,
@@ -20,8 +23,8 @@ class LevelSummary {
   });
 
   final int level;
-  final List<Subject> kanji;
-  final List<Subject> vocabulary;
+  final int kanjiCount;
+  final int vocabCount;
 
   /// Reachable through progression (Guru-ing the previous level's kanji).
   final bool unlocked;
@@ -31,11 +34,11 @@ class LevelSummary {
 
   /// Kanji at Guru+ — this is the *unlock* condition for the next level.
   final int guruedKanji;
-  int get totalKanji => kanji.length;
+  int get totalKanji => kanjiCount;
 
   /// Kanji *and* vocabulary at Guru+ — full mastery of the level.
   final int guruedItems;
-  int get totalItems => kanji.length + vocabulary.length;
+  int get totalItems => kanjiCount + vocabCount;
 }
 
 /// Progress toward fully mastering the current level: how many of its kanji and
@@ -55,50 +58,48 @@ class LevelProgress {
   double get fraction => totalItems == 0 ? 0 : guruedItems / totalItems;
 }
 
-List<Subject> _subjects(Ref ref) =>
-    ref.watch(allSubjectsProvider).valueOrNull ?? const [];
-
 Map<int, ReviewState> _progress(Ref ref) =>
     ref.watch(progressControllerProvider).valueOrNull ?? const {};
 
-/// All levels defined in the catalogue, ascending, with progress + gating.
-final levelSummariesProvider = Provider<List<LevelSummary>>((ref) {
-  final subjects = _subjects(ref);
+/// All levels in the catalogue, ascending, with progress + gating — counts only.
+final levelSummariesProvider = FutureProvider<List<LevelSummary>>((ref) async {
   final progress = _progress(ref);
-  final unlockedLevel = ref.watch(unlockedLevelProvider);
+  final repo = ref.watch(subjectRepositoryProvider);
+  final maxLevel = await ref.watch(maxLevelProvider.future);
+  final unlockedLevel = await ref.watch(unlockedLevelProvider.future);
 
-  final levels = subjects.map((s) => s.level).toSet().toList()..sort();
-  bool passed(Subject s) => progress[s.id]?.isPassed ?? false;
+  // Fetch every level's aggregate counts in parallel so the tab opens in one
+  // round-trip rather than maxLevel sequential queries.
+  final levels = [for (var l = 1; l <= maxLevel; l++) l];
+  final kanjiCounts = await Future.wait(levels.map(repo.countKanjiInLevel));
+  final totalCounts = await Future.wait(levels.map(repo.countSubjectsInLevel));
+
+  int guruedKanji(int level) => progress.values
+      .where((s) =>
+          s.level == level && s.type == SubjectType.kanji && s.isPassed)
+      .length;
+  int guruedItems(int level) =>
+      progress.values.where((s) => s.level == level && s.isPassed).length;
 
   return [
-    for (final level in levels)
-      () {
-        final kanji = subjects
-            .where((s) => s.level == level && s.type == SubjectType.kanji)
-            .toList()
-          ..sort((a, b) => a.id.compareTo(b.id));
-        final vocab = subjects
-            .where((s) => s.level == level && s.type == SubjectType.vocabulary)
-            .toList()
-          ..sort((a, b) => a.id.compareTo(b.id));
-        return LevelSummary(
-          level: level,
-          kanji: kanji,
-          vocabulary: vocab,
-          unlocked: level <= unlockedLevel,
-          isCurrent: level == unlockedLevel,
-          guruedKanji: kanji.where(passed).length,
-          guruedItems: kanji.where(passed).length + vocab.where(passed).length,
-        );
-      }(),
+    for (var i = 0; i < levels.length; i++)
+      LevelSummary(
+        level: levels[i],
+        kanjiCount: kanjiCounts[i],
+        vocabCount: totalCounts[i] - kanjiCounts[i],
+        unlocked: levels[i] <= unlockedLevel,
+        isCurrent: levels[i] == unlockedLevel,
+        guruedKanji: guruedKanji(levels[i]),
+        guruedItems: guruedItems(levels[i]),
+      ),
   ];
 });
 
 /// Progress through the current level's kanji *and* vocabulary, for the
 /// dashboard ring.
-final currentLevelProgressProvider = Provider<LevelProgress>((ref) {
-  final summaries = ref.watch(levelSummariesProvider);
-  final currentLevel = ref.watch(unlockedLevelProvider);
+final currentLevelProgressProvider = FutureProvider<LevelProgress>((ref) async {
+  final summaries = await ref.watch(levelSummariesProvider.future);
+  final currentLevel = await ref.watch(unlockedLevelProvider.future);
   final current = summaries.where((s) => s.level == currentLevel).firstOrNull;
   return LevelProgress(
     currentLevel: currentLevel,

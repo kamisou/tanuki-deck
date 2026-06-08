@@ -78,9 +78,16 @@ class ReviewItem {
 /// of [ReviewItem]s from the front; a wrong answer sends the current item back
 /// into the queue to return later, so the learner re-sees missed items without
 /// getting stuck on them.
+///
+/// To keep loads flat as the due pile grows, only a window of due subjects is
+/// fetched at a time: [pendingIds] holds the still-unfetched due ids (in order),
+/// and the controller pulls the next window of content as the learner nears the
+/// end of the loaded [queue]. Requeued (wrongly-answered) items already hold
+/// their loaded subject, so they are never re-fetched.
 class ReviewSessionState {
   const ReviewSessionState({
     required this.queue,
+    required this.pendingIds,
     required this.totalItems,
     required this.completedItems,
     required this.correctItems,
@@ -88,18 +95,23 @@ class ReviewSessionState {
     this.feedback,
   });
 
-  factory ReviewSessionState.initial(List<Subject> subjects) {
+  factory ReviewSessionState.initial(List<int> dueIds) {
     return ReviewSessionState(
-      queue: [for (final s in subjects) ReviewItem(subject: s)],
-      totalItems: subjects.length,
+      queue: const [],
+      pendingIds: dueIds,
+      totalItems: dueIds.length,
       completedItems: 0,
       correctItems: 0,
       grading: false,
     );
   }
 
-  /// Remaining items, front-first. The front is the one being asked.
+  /// Remaining items with loaded content, front-first. The front is the one
+  /// being asked.
   final List<ReviewItem> queue;
+
+  /// Due subject ids whose content has not been fetched yet, in queue order.
+  final List<int> pendingIds;
 
   /// Distinct subjects in the session (fixed for the duration).
   final int totalItems;
@@ -121,10 +133,16 @@ class ReviewSessionState {
   int get meaningIncorrect => currentItem?.meaningIncorrect ?? 0;
   int get readingIncorrect => currentItem?.readingIncorrect ?? 0;
 
-  bool get isFinished => queue.isEmpty;
+  /// The session is over only once the loaded queue *and* the unfetched tail are
+  /// both empty.
+  bool get isFinished => queue.isEmpty && pendingIds.isEmpty;
+
+  /// No loaded item to show, but more are on the way — the screen shows a spinner
+  /// while the next window is fetched.
+  bool get isLoadingMore => queue.isEmpty && pendingIds.isNotEmpty;
 
   /// Subjects still to finish — what the "N left" counter shows.
-  int get remaining => queue.length;
+  int get remaining => queue.length + pendingIds.length;
 
   /// Accuracy across completed items, 0..1.
   double get accuracy =>
@@ -132,6 +150,7 @@ class ReviewSessionState {
 
   ReviewSessionState copyWith({
     List<ReviewItem>? queue,
+    List<int>? pendingIds,
     int? completedItems,
     int? correctItems,
     bool? grading,
@@ -140,6 +159,7 @@ class ReviewSessionState {
   }) {
     return ReviewSessionState(
       queue: queue ?? this.queue,
+      pendingIds: pendingIds ?? this.pendingIds,
       totalItems: totalItems,
       completedItems: completedItems ?? this.completedItems,
       correctItems: correctItems ?? this.correctItems,

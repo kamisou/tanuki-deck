@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
@@ -15,6 +16,15 @@ import 'core/firebase/firebase_environment.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  // Persist the (largely immutable) catalogue and progress on-device so each
+  // document is fetched from the server at most once, then served from the local
+  // cache — the backbone of the paginated, flat-cost loading strategy. Must be
+  // set before any Firestore access (including the emulator hook below).
+  FirebaseFirestore.instance.settings = const Settings(
+    persistenceEnabled: true,
+    cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
+  );
 
   // Locale-aware date formatting (DateFormat) for every supported language.
   await initializeDateFormatting();

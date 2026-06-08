@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/l10n/active_language.dart';
-import '../../core/theme/app_theme.dart';
 import '../../features/notes/application/note_providers.dart';
 import '../../features/subjects/domain/subject.dart';
 import '../../l10n/app_localizations.dart';
@@ -26,24 +24,12 @@ class SubjectStudyNotes extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final lang = resolveLanguageCode(Localizations.localeOf(context));
-    final description = subject.descriptionFor(lang);
     final note = ref.watch(noteTextProvider(subject.id));
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (description.isNotEmpty) ...[
-          _Mnemonic(text: description),
-          const SizedBox(height: 14),
-        ],
-        _NotePostIt(
-          note: note,
-          label: l10n.studyMyNoteLabel,
-          emptyHint: l10n.studyNoteEmpty,
-          onTap: () => _editNote(context),
-        ),
-      ],
+    return _NotePostIt(
+      note: note,
+      label: l10n.studyMyNoteLabel,
+      emptyHint: l10n.studyNoteEmpty,
+      onTap: () => _editNote(context),
     );
   }
 
@@ -53,60 +39,6 @@ class SubjectStudyNotes extends ConsumerWidget {
       isScrollControlled: true,
       showDragHandle: true,
       builder: (_) => _NoteEditorSheet(subject: subject),
-    );
-  }
-}
-
-/// The authored mnemonic block — copper-tinted to match the brand, read-only.
-class _Mnemonic extends StatelessWidget {
-  const _Mnemonic({required this.text});
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context)!;
-    final fill = Color.alphaBlend(
-      AppTheme.brand.withValues(alpha: 0.10),
-      theme.colorScheme.surfaceContainer,
-    );
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: fill,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brand.withValues(alpha: 0.35)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.lightbulb_outline_rounded,
-                  size: 16, color: AppTheme.brand),
-              const SizedBox(width: 8),
-              Text(
-                l10n.studyMnemonicLabel,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: AppTheme.brand,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.2,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            text,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurface,
-              height: 1.4,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

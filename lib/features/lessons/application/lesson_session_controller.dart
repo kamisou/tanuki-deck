@@ -43,7 +43,9 @@ class LessonSessionController extends AutoDisposeNotifier<LessonSessionState> {
     // subjects appear nor their order is predictable from session to session.
     // Safe to shuffle freely: availableLessons only surfaces subjects whose
     // prerequisites are already met, so every item is independently learnable.
-    final available = [...ref.read(availableLessonsProvider)]..shuffle();
+    final available = [
+      ...(ref.read(availableLessonsProvider).valueOrNull ?? const <Subject>[])
+    ]..shuffle();
     // Fall back to the built-in default while the stored config is still loading
     // so a session can always start (mirrors srsEngineProvider).
     final batchSize = (ref.watch(lessonConfigControllerProvider).valueOrNull ??
@@ -67,7 +69,7 @@ class LessonSessionController extends AutoDisposeNotifier<LessonSessionState> {
   Future<void> commit() async {
     if (state.committed) return;
     final controller = ref.read(progressControllerProvider.notifier);
-    await controller.completeLessons([for (final s in state.batch) s.id]);
+    await controller.completeLessons(state.batch);
     state = state.copyWith(committed: true);
   }
 }

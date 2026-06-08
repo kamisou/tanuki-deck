@@ -79,7 +79,8 @@ class _NotificationSyncState extends ConsumerState<NotificationSync>
 
     final progress = ref.read(progressControllerProvider).valueOrNull ??
         const <int, ReviewState>{};
-    final availableLessons = ref.read(availableLessonsProvider).length;
+    final availableLessons =
+        ref.read(availableLessonsProvider).valueOrNull?.length ?? 0;
     final now = ref.read(clockProvider)();
     final l10n = AppLocalizations.of(context)!;
 
