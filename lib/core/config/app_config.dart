@@ -15,6 +15,8 @@ class AppConfig extends Equatable {
     this.geminiModelId = defaultGeminiModelId,
     this.meaningGradingEnabled = defaultMeaningGradingEnabled,
     this.googleServerClientId = defaultGoogleServerClientId,
+    this.freeLevelCap = defaultFreeLevelCap,
+    this.subscriptionApiBaseUrl = defaultSubscriptionApiBaseUrl,
   });
 
   /// Gemini model used by the semantic meaning grader. Flash is fast and cheap —
@@ -33,6 +35,18 @@ class AppConfig extends Equatable {
   static const String defaultGoogleServerClientId =
       '746595624595-ef3ohon7bedmqcvmlsnrcj834tjagd72.apps.googleusercontent.com';
 
+  /// Number of levels non-subscribers can access. Overridable via Remote Config
+  /// so the free tier can be widened/narrowed without an app release.
+  static const int defaultFreeLevelCap = 3;
+
+  /// Base URL for the subscription REST API (no trailing slash).
+  /// Must be overridden via Remote Config before shipping — the empty default
+  /// means the client will fail gracefully and treat every user as non-subscribed.
+  static const String defaultSubscriptionApiBaseUrl = '';
+
+  /// Google Play subscription product ID.
+  static const String defaultSubscriptionProductId = 'jp_premium';
+
   /// The Gemini model id the meaning grader talks to.
   final String geminiModelId;
 
@@ -43,10 +57,21 @@ class AppConfig extends Equatable {
   /// The OAuth web client id Google Sign-In is initialised with.
   final String googleServerClientId;
 
+  /// Highest level number freely accessible without a subscription.
+  final int freeLevelCap;
+
+  /// Base URL for the subscription REST API.
+  final String subscriptionApiBaseUrl;
+
   /// The built-in configuration used until (and if) Remote Config overrides it.
   static const AppConfig defaults = AppConfig();
 
   @override
-  List<Object?> get props =>
-      [geminiModelId, meaningGradingEnabled, googleServerClientId];
+  List<Object?> get props => [
+        geminiModelId,
+        meaningGradingEnabled,
+        googleServerClientId,
+        freeLevelCap,
+        subscriptionApiBaseUrl,
+      ];
 }

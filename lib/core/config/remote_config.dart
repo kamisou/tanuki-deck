@@ -11,6 +11,8 @@ abstract final class RemoteConfigKeys {
   static const String geminiModelId = 'gemini_model_id';
   static const String meaningGradingEnabled = 'meaning_grading_enabled';
   static const String googleServerClientId = 'google_server_client_id';
+  static const String freeLevelCap = 'free_level_cap';
+  static const String subscriptionApiBaseUrl = 'subscription_api_base_url';
 }
 
 /// In-app defaults registered with Remote Config. Used by `getInt`/`getBool`/…
@@ -20,6 +22,8 @@ final Map<String, Object> remoteConfigDefaults = {
   RemoteConfigKeys.geminiModelId: AppConfig.defaults.geminiModelId,
   RemoteConfigKeys.meaningGradingEnabled: AppConfig.defaults.meaningGradingEnabled,
   RemoteConfigKeys.googleServerClientId: AppConfig.defaults.googleServerClientId,
+  RemoteConfigKeys.freeLevelCap: AppConfig.defaults.freeLevelCap,
+  RemoteConfigKeys.subscriptionApiBaseUrl: AppConfig.defaults.subscriptionApiBaseUrl,
 };
 
 /// Builds the typed [AppConfig] from the live Remote Config values.
@@ -28,17 +32,21 @@ final Map<String, Object> remoteConfigDefaults = {
 /// rather than trusting a bad remote value.
 AppConfig _appConfigFrom(FirebaseRemoteConfig rc) {
   final geminiModelId = rc.getString(RemoteConfigKeys.geminiModelId);
-  final googleServerClientId =
-      rc.getString(RemoteConfigKeys.googleServerClientId);
+  final googleServerClientId = rc.getString(RemoteConfigKeys.googleServerClientId);
+  final subscriptionApiBaseUrl = rc.getString(RemoteConfigKeys.subscriptionApiBaseUrl);
+  final freeLevelCap = rc.getInt(RemoteConfigKeys.freeLevelCap);
   return AppConfig(
     geminiModelId: geminiModelId.isNotEmpty
         ? geminiModelId
         : AppConfig.defaults.geminiModelId,
-    meaningGradingEnabled:
-        rc.getBool(RemoteConfigKeys.meaningGradingEnabled),
+    meaningGradingEnabled: rc.getBool(RemoteConfigKeys.meaningGradingEnabled),
     googleServerClientId: googleServerClientId.isNotEmpty
         ? googleServerClientId
         : AppConfig.defaults.googleServerClientId,
+    freeLevelCap: freeLevelCap > 0 ? freeLevelCap : AppConfig.defaults.freeLevelCap,
+    subscriptionApiBaseUrl: subscriptionApiBaseUrl.isNotEmpty
+        ? subscriptionApiBaseUrl
+        : AppConfig.defaults.subscriptionApiBaseUrl,
   );
 }
 

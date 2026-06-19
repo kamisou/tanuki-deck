@@ -202,6 +202,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get levelsTagCurrent => 'ATUAL';
 
   @override
+  String get levelsTagPaywall => 'PRO';
+
+  @override
+  String get levelsPaywallSubtitle => 'Assine para desbloquear';
+
+  @override
   String levelsGuruProgress(int gurued, int total) {
     return '$gurued de $total itens em Guru';
   }
@@ -268,6 +274,12 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get profileAccountSection => 'CONTA';
+
+  @override
+  String get profileTanukiPro => 'Tanuki Pro';
+
+  @override
+  String get profileTanukiProSubtitle => 'Desbloqueie todos os níveis';
 
   @override
   String get profileReviewSettingsSection => 'AJUSTES DE REVISÃO';
@@ -376,6 +388,63 @@ class AppLocalizationsPt extends AppLocalizations {
       one: '1 lição está pronta para aprender.',
     );
     return '$_temp0';
+  }
+
+  @override
+  String get paywallTitle => 'Seja Premium';
+
+  @override
+  String get paywallLoadError =>
+      'Não foi possível carregar os detalhes da assinatura. Verifique sua conexão e tente novamente.';
+
+  @override
+  String get paywallHeadline => 'Aprenda o idioma inteiro';
+
+  @override
+  String get paywallBody =>
+      'Os níveis 1–3 são gratuitos. Assine para desbloquear todos os níveis, com significados avaliados por IA que aceitam suas próprias palavras.';
+
+  @override
+  String get paywallPricesError =>
+      'Não foi possível carregar os preços dos planos. Verifique sua conexão e tente novamente.';
+
+  @override
+  String get paywallPlanMonthly => 'Mensal';
+
+  @override
+  String get paywallPlanYearly => 'Anual';
+
+  @override
+  String paywallPerMonth(String price) {
+    return '$price / mês';
+  }
+
+  @override
+  String paywallPerYear(String price) {
+    return '$price / ano';
+  }
+
+  @override
+  String get paywallBestValue => 'Melhor valor';
+
+  @override
+  String get paywallRestore => 'Restaurar compras';
+
+  @override
+  String paywallPurchaseFailed(String error) {
+    return 'Falha na compra: $error';
+  }
+
+  @override
+  String get paywallActive =>
+      'Assinatura ativa — todos os níveis desbloqueados!';
+
+  @override
+  String get paywallSubscribedTitle => 'Você é assinante';
+
+  @override
+  String paywallPlanLine(String plan) {
+    return 'Plano: $plan · todos os níveis desbloqueados';
   }
 
   @override
