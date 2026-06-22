@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/srs/srs_config.dart';
 import '../../../core/theme/app_theme.dart';
@@ -78,14 +77,6 @@ class _AccountSection extends ConsumerWidget {
     return Card(
       child: Column(
         children: [
-          _ProfileTile(
-            icon: Icons.workspace_premium_rounded,
-            iconColor: AppTheme.brand,
-            title: l10n.profileTanukiPro,
-            subtitle: l10n.profileTanukiProSubtitle,
-            onTap: () => context.push('/paywall'),
-          ),
-          const Divider(height: 1),
           _ProfileTile(
             icon: Icons.logout_rounded,
             title: l10n.accountSignOut,
@@ -214,28 +205,23 @@ class _ProfileTile extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.onTap,
-    this.subtitle,
-    this.iconColor,
   });
 
   final IconData icon;
   final String title;
-  final String? subtitle;
-  final Color? iconColor;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return ListTile(
-      leading: Icon(icon, color: iconColor ?? theme.colorScheme.onSurface),
+      leading: Icon(icon, color: theme.colorScheme.onSurface),
       title: Text(
         title,
         style: theme.textTheme.titleMedium?.copyWith(
           fontWeight: FontWeight.w600,
         ),
       ),
-      subtitle: subtitle != null ? Text(subtitle!) : null,
       trailing: Icon(Icons.chevron_right_rounded,
           color: theme.colorScheme.onSurfaceVariant),
       onTap: onTap,

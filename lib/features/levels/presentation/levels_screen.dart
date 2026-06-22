@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
@@ -139,7 +138,6 @@ class _LevelCardState extends ConsumerState<_LevelCard> {
         : theme.colorScheme.onSurfaceVariant;
 
     final String subtitle = switch (summary) {
-      _ when summary.isPaywalled => l10n.levelsPaywallSubtitle,
       _ when summary.isCurrent => l10n.levelsGuruProgress(
         summary.guruedItems,
         summary.totalItems,
@@ -150,7 +148,7 @@ class _LevelCardState extends ConsumerState<_LevelCard> {
       _ => l10n.levelsCompletePrevious,
     };
 
-    final card = Card(
+    return Card(
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(
@@ -159,10 +157,6 @@ class _LevelCardState extends ConsumerState<_LevelCard> {
             GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () {
-                if (summary.isPaywalled) {
-                  context.push('/paywall');
-                  return;
-                }
                 Feedback.forTap(context);
                 setState(() => _expanded = !_expanded);
               },
@@ -188,13 +182,6 @@ class _LevelCardState extends ConsumerState<_LevelCard> {
                               _Tag(
                                 label: l10n.levelsTagCurrent,
                                 color: FeedbackColors.correct,
-                              ),
-                            ],
-                            if (summary.isPaywalled) ...[
-                              const SizedBox(width: 10),
-                              _Tag(
-                                label: l10n.levelsTagPaywall,
-                                color: AppTheme.brand,
                               ),
                             ],
                           ],
@@ -235,7 +222,6 @@ class _LevelCardState extends ConsumerState<_LevelCard> {
                           _LevelGrids(
                             level: summary.level,
                             progress: widget.progress,
-                            paywalled: summary.isPaywalled,
                           ),
                           const SizedBox(height: 20),
                           const Divider(),
@@ -250,28 +236,16 @@ class _LevelCardState extends ConsumerState<_LevelCard> {
         ),
       ),
     );
-
-    if (!summary.isPaywalled) return card;
-    return InkWell(
-      borderRadius: BorderRadius.circular(22),
-      onTap: () => context.push('/paywall'),
-      child: card,
-    );
   }
 }
 
 /// Loads a level's subjects on demand and renders the kanji & vocabulary grids.
 /// Shows a small spinner while the level's documents are fetched.
 class _LevelGrids extends ConsumerWidget {
-  const _LevelGrids({
-    required this.level,
-    required this.progress,
-    required this.paywalled,
-  });
+  const _LevelGrids({required this.level, required this.progress});
 
   final int level;
   final Map<int, ReviewState> progress;
-  final bool paywalled;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -311,7 +285,6 @@ class _LevelGrids extends ConsumerWidget {
                 count: kanji.length,
                 subjects: kanji,
                 progress: progress,
-                paywalled: paywalled,
               ),
             ],
             if (vocab.isNotEmpty) ...[
@@ -321,7 +294,6 @@ class _LevelGrids extends ConsumerWidget {
                 count: vocab.length,
                 subjects: vocab,
                 progress: progress,
-                paywalled: paywalled,
               ),
             ],
           ],
@@ -337,14 +309,12 @@ class _GridSection extends StatefulWidget {
     required this.count,
     required this.subjects,
     required this.progress,
-    required this.paywalled,
   });
 
   final String title;
   final int count;
   final List<Subject> subjects;
   final Map<int, ReviewState> progress;
-  final bool paywalled;
 
   @override
   State<_GridSection> createState() => _GridSectionState();
@@ -354,7 +324,6 @@ class _GridSectionState extends State<_GridSection> {
   bool _showLocked = false;
 
   bool _locked(Subject s) {
-    if (widget.paywalled) return true;
     if (widget.progress.containsKey(s.id)) return false;
     return !s.componentSubjectIds.every(widget.progress.containsKey);
   }

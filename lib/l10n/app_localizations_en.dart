@@ -200,12 +200,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get levelsTagCurrent => 'CURRENT';
 
   @override
-  String get levelsTagPaywall => 'PRO';
-
-  @override
-  String get levelsPaywallSubtitle => 'Subscribe to unlock';
-
-  @override
   String levelsGuruProgress(int gurued, int total) {
     return '$gurued of $total items at Guru';
   }
@@ -272,12 +266,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileAccountSection => 'ACCOUNT';
-
-  @override
-  String get profileTanukiPro => 'Tanuki Pro';
-
-  @override
-  String get profileTanukiProSubtitle => 'Unlock every level';
 
   @override
   String get profileReviewSettingsSection => 'REVIEW SETTINGS';
@@ -384,62 +372,6 @@ class AppLocalizationsEn extends AppLocalizations {
       one: '1 lesson is ready to learn.',
     );
     return '$_temp0';
-  }
-
-  @override
-  String get paywallTitle => 'Go Premium';
-
-  @override
-  String get paywallLoadError =>
-      'Couldn\'t load subscription details. Check your connection and try again.';
-
-  @override
-  String get paywallHeadline => 'Learn the whole language';
-
-  @override
-  String get paywallBody =>
-      'Levels 1–3 are free. Subscribe to unlock every level, with LLM-graded meanings that accept your own words.';
-
-  @override
-  String get paywallPricesError =>
-      'Couldn\'t load plan prices. Check your connection and try again.';
-
-  @override
-  String get paywallPlanMonthly => 'Monthly';
-
-  @override
-  String get paywallPlanYearly => 'Yearly';
-
-  @override
-  String paywallPerMonth(String price) {
-    return '$price / month';
-  }
-
-  @override
-  String paywallPerYear(String price) {
-    return '$price / year';
-  }
-
-  @override
-  String get paywallBestValue => 'Best value';
-
-  @override
-  String get paywallRestore => 'Restore purchases';
-
-  @override
-  String paywallPurchaseFailed(String error) {
-    return 'Purchase failed: $error';
-  }
-
-  @override
-  String get paywallActive => 'Subscription active — all levels unlocked!';
-
-  @override
-  String get paywallSubscribedTitle => 'You\'re subscribed';
-
-  @override
-  String paywallPlanLine(String plan) {
-    return 'Plan: $plan · all levels unlocked';
   }
 
   @override

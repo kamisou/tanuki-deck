@@ -440,18 +440,6 @@ abstract class AppLocalizations {
   /// **'CURRENT'**
   String get levelsTagCurrent;
 
-  /// No description provided for @levelsTagPaywall.
-  ///
-  /// In en, this message translates to:
-  /// **'PRO'**
-  String get levelsTagPaywall;
-
-  /// No description provided for @levelsPaywallSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Subscribe to unlock'**
-  String get levelsPaywallSubtitle;
-
   /// No description provided for @levelsGuruProgress.
   ///
   /// In en, this message translates to:
@@ -559,18 +547,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'ACCOUNT'**
   String get profileAccountSection;
-
-  /// No description provided for @profileTanukiPro.
-  ///
-  /// In en, this message translates to:
-  /// **'Tanuki Pro'**
-  String get profileTanukiPro;
-
-  /// No description provided for @profileTanukiProSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Unlock every level'**
-  String get profileTanukiProSubtitle;
 
   /// No description provided for @profileReviewSettingsSection.
   ///
@@ -721,96 +697,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 lesson is ready to learn.} other{{count} lessons are ready to learn.}}'**
   String notifLessonsBody(int count);
-
-  /// No description provided for @paywallTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Go Premium'**
-  String get paywallTitle;
-
-  /// No description provided for @paywallLoadError.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t load subscription details. Check your connection and try again.'**
-  String get paywallLoadError;
-
-  /// No description provided for @paywallHeadline.
-  ///
-  /// In en, this message translates to:
-  /// **'Learn the whole language'**
-  String get paywallHeadline;
-
-  /// No description provided for @paywallBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Levels 1–3 are free. Subscribe to unlock every level, with LLM-graded meanings that accept your own words.'**
-  String get paywallBody;
-
-  /// No description provided for @paywallPricesError.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t load plan prices. Check your connection and try again.'**
-  String get paywallPricesError;
-
-  /// No description provided for @paywallPlanMonthly.
-  ///
-  /// In en, this message translates to:
-  /// **'Monthly'**
-  String get paywallPlanMonthly;
-
-  /// No description provided for @paywallPlanYearly.
-  ///
-  /// In en, this message translates to:
-  /// **'Yearly'**
-  String get paywallPlanYearly;
-
-  /// No description provided for @paywallPerMonth.
-  ///
-  /// In en, this message translates to:
-  /// **'{price} / month'**
-  String paywallPerMonth(String price);
-
-  /// No description provided for @paywallPerYear.
-  ///
-  /// In en, this message translates to:
-  /// **'{price} / year'**
-  String paywallPerYear(String price);
-
-  /// No description provided for @paywallBestValue.
-  ///
-  /// In en, this message translates to:
-  /// **'Best value'**
-  String get paywallBestValue;
-
-  /// No description provided for @paywallRestore.
-  ///
-  /// In en, this message translates to:
-  /// **'Restore purchases'**
-  String get paywallRestore;
-
-  /// No description provided for @paywallPurchaseFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Purchase failed: {error}'**
-  String paywallPurchaseFailed(String error);
-
-  /// No description provided for @paywallActive.
-  ///
-  /// In en, this message translates to:
-  /// **'Subscription active — all levels unlocked!'**
-  String get paywallActive;
-
-  /// No description provided for @paywallSubscribedTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'You\'re subscribed'**
-  String get paywallSubscribedTitle;
-
-  /// No description provided for @paywallPlanLine.
-  ///
-  /// In en, this message translates to:
-  /// **'Plan: {plan} · all levels unlocked'**
-  String paywallPlanLine(String plan);
 
   /// No description provided for @srsApprentice.
   ///

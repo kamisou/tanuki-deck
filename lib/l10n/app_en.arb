@@ -85,8 +85,6 @@
     "placeholders": { "level": { "type": "int" } }
   },
   "levelsTagCurrent": "CURRENT",
-  "levelsTagPaywall": "PRO",
-  "levelsPaywallSubtitle": "Subscribe to unlock",
   "levelsGuruProgress": "{gurued} of {total} items at Guru",
   "@levelsGuruProgress": {
     "placeholders": {
@@ -125,8 +123,6 @@
 
   "profileTitle": "Profile",
   "profileAccountSection": "ACCOUNT",
-  "profileTanukiPro": "Tanuki Pro",
-  "profileTanukiProSubtitle": "Unlock every level",
   "profileReviewSettingsSection": "REVIEW SETTINGS",
   "profileReviewSpeed": "Review speed",
   "profileReviewSpeedValue": "{percent}% of default intervals",
@@ -169,34 +165,6 @@
   "notifLessonsBody": "{count, plural, =1{1 lesson is ready to learn.} other{{count} lessons are ready to learn.}}",
   "@notifLessonsBody": {
     "placeholders": { "count": { "type": "int" } }
-  },
-
-  "paywallTitle": "Go Premium",
-  "paywallLoadError": "Couldn't load subscription details. Check your connection and try again.",
-  "paywallHeadline": "Learn the whole language",
-  "paywallBody": "Levels 1–3 are free. Subscribe to unlock every level, with LLM-graded meanings that accept your own words.",
-  "paywallPricesError": "Couldn't load plan prices. Check your connection and try again.",
-  "paywallPlanMonthly": "Monthly",
-  "paywallPlanYearly": "Yearly",
-  "paywallPerMonth": "{price} / month",
-  "@paywallPerMonth": {
-    "placeholders": { "price": { "type": "String" } }
-  },
-  "paywallPerYear": "{price} / year",
-  "@paywallPerYear": {
-    "placeholders": { "price": { "type": "String" } }
-  },
-  "paywallBestValue": "Best value",
-  "paywallRestore": "Restore purchases",
-  "paywallPurchaseFailed": "Purchase failed: {error}",
-  "@paywallPurchaseFailed": {
-    "placeholders": { "error": { "type": "String" } }
-  },
-  "paywallActive": "Subscription active — all levels unlocked!",
-  "paywallSubscribedTitle": "You're subscribed",
-  "paywallPlanLine": "Plan: {plan} · all levels unlocked",
-  "@paywallPlanLine": {
-    "placeholders": { "plan": { "type": "String" } }
   },
 
   "srsApprentice": "Apprentice",

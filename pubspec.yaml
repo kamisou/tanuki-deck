@@ -75,9 +75,6 @@ dependencies:
   haptic_feedback: ^0.6.4+3
   kana_kit: ^2.1.1
   firebase_remote_config: ^6.5.2
-  dio: ^5.9.2
-  in_app_purchase: ^3.3.0
-  in_app_purchase_android: ^0.5.1
 dev_dependencies:
   flutter_test:
     sdk: flutter

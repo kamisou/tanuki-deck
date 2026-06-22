@@ -5,7 +5,6 @@ import '../../progress/application/progress_controller.dart';
 import '../../progress/domain/review_state.dart';
 import '../../subjects/application/subject_providers.dart';
 import '../../subjects/domain/subject.dart';
-import '../../subscription/application/subscription_providers.dart';
 
 /// A level's headline numbers for the Levels tab — counts and progress, but
 /// **not** the subject documents themselves. Counts come from catalogue
@@ -21,14 +20,13 @@ class LevelSummary {
     required this.isCurrent,
     required this.guruedKanji,
     required this.guruedItems,
-    required this.isPaywalled,
   });
 
   final int level;
   final int kanjiCount;
   final int vocabCount;
 
-  /// Reachable through SRS progression (Guru-ing the previous level's kanji).
+  /// Reachable through progression (Guru-ing the previous level's kanji).
   final bool unlocked;
 
   /// The level the learner is actively working through.
@@ -41,9 +39,6 @@ class LevelSummary {
   /// Kanji *and* vocabulary at Guru+ — full mastery of the level.
   final int guruedItems;
   int get totalItems => kanjiCount + vocabCount;
-
-  /// True when this level is beyond the free-tier cap and requires a subscription.
-  final bool isPaywalled;
 }
 
 /// Progress toward fully mastering the current level: how many of its kanji and
@@ -72,7 +67,6 @@ final levelSummariesProvider = FutureProvider<List<LevelSummary>>((ref) async {
   final repo = ref.watch(subjectRepositoryProvider);
   final maxLevel = await ref.watch(maxLevelProvider.future);
   final unlockedLevel = await ref.watch(unlockedLevelProvider.future);
-  final cap = ref.watch(effectiveLevelCapProvider);
 
   // Fetch every level's aggregate counts in parallel so the tab opens in one
   // round-trip rather than maxLevel sequential queries.
@@ -97,7 +91,6 @@ final levelSummariesProvider = FutureProvider<List<LevelSummary>>((ref) async {
         isCurrent: levels[i] == unlockedLevel,
         guruedKanji: guruedKanji(levels[i]),
         guruedItems: guruedItems(levels[i]),
-        isPaywalled: cap != null && levels[i] > cap,
       ),
   ];
 });

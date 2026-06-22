@@ -4,7 +4,6 @@ import '../../progress/application/progress_controller.dart';
 import '../../progress/domain/review_state.dart';
 import '../../subjects/application/subject_providers.dart';
 import '../../subjects/domain/subject.dart';
-import '../../subscription/application/subscription_providers.dart';
 import '../domain/lesson_planner.dart';
 
 final lessonPlannerProvider = Provider<LessonPlanner>((ref) {
@@ -15,19 +14,15 @@ final lessonPlannerProvider = Provider<LessonPlanner>((ref) {
 Map<int, ReviewState> _progress(Ref ref) =>
     ref.watch(progressControllerProvider).valueOrNull ?? const {};
 
-/// Highest level unlocked through progression, capped by the subscription tier.
+/// Highest level unlocked through progression.
 ///
 /// Walks levels from 1 while every kanji in the level has been gurued. Total
 /// kanji per level comes from a catalogue aggregate (no doc reads); the passed
 /// count comes from the in-memory progress map (each state carries its level),
 /// so this needs no subject documents loaded.
-///
-/// Non-subscribers are hard-capped at [effectiveLevelCapProvider] regardless of
-/// SRS progress — they cannot advance beyond the free tier.
 final unlockedLevelProvider = FutureProvider<int>((ref) async {
   final progress = _progress(ref);
   final repo = ref.watch(subjectRepositoryProvider);
-  final cap = ref.watch(effectiveLevelCapProvider);
 
   var level = 1;
   while (true) {
@@ -40,7 +35,7 @@ final unlockedLevelProvider = FutureProvider<int>((ref) async {
     if (passed < total) break;
     level++;
   }
-  return cap != null ? level.clamp(1, cap) : level;
+  return level;
 });
 
 /// Lessons the learner can start right now, ordered by curated position.
