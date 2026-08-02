@@ -69,3 +69,10 @@ The reading grader (`ReadingGrader`) is deterministic and needs no backend.
 
 `fvm flutter test` covers the SRS engine, rōmaji→kana conversion, reading &
 meaning grading, and lesson planner gating/unlocks.
+
+## Content
+
+The `subjects` catalogue (kanji + vocabulary, 50 levels) is seeded from the
+Kanjium database by Uros Ozvatic (CC BY-SA 4.0), itself built on the EDRDG's
+EDICT/KANJIDIC/KRADFILE. See `tool/subject-admin/README.md` for full
+attribution, licensing and how to regenerate or re-seed it.
