@@ -1,0 +1,14 @@
+{
+  "name": "subject-admin",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Admin-SDK tool that seeds/updates the `subjects` Firestore catalogue for the Japanese Learning App.",
+  "type": "commonjs",
+  "main": "seed.js",
+  "scripts": {
+    "seed": "node seed.js"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.7.0"
+  }
+}
