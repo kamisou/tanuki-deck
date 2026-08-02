@@ -2,7 +2,7 @@
 // Seeds/updates the `subjects` Firestore collection from a JSON catalogue.
 //
 // Usage:
-//   node seed.js --key /path/to/service-account.json [--data data/subjects.json] [--dry-run]
+//   node seed.js --key /path/to/service-account.json [--data data/subjects.json] [--dry-run] [--prune]
 //
 // The data file must be a JSON object keyed by subject id (matching the
 // Firestore doc id, see lib/features/subjects/data/firestore_subject_data_source.dart):
@@ -19,9 +19,10 @@
 //   }
 //
 // Writes are `set()` (full overwrite per doc, no merge) so the collection
-// always matches the data file exactly for the ids it contains. Existing
-// subjects whose ids are absent from the data file are left untouched (this
-// tool never deletes).
+// always matches the data file exactly for the ids it contains. By default,
+// existing subjects whose ids are absent from the data file are left
+// untouched; pass --prune to delete them too, making the collection match
+// the data file exactly (use with care — this is a real delete).
 
 const fs = require('fs');
 const path = require('path');
@@ -33,6 +34,7 @@ function parseArgs(argv) {
     if (a === '--key') args.key = argv[++i];
     else if (a === '--data') args.data = argv[++i];
     else if (a === '--dry-run') args.dryRun = true;
+    else if (a === '--prune') args.prune = true;
     else if (a === '--help' || a === '-h') args.help = true;
   }
   return args;
@@ -84,6 +86,20 @@ async function main() {
     await batch.commit();
     written += Math.min(BATCH_SIZE, ids.length - i);
     console.log(`  ${written}/${ids.length} written`);
+  }
+
+  if (args.prune) {
+    const idSet = new Set(ids);
+    const snapshot = await collection.get();
+    const staleDocs = snapshot.docs.filter((d) => !idSet.has(d.id));
+    console.log(`Pruning ${staleDocs.length} stale doc(s) not present in the data file...`);
+    for (let i = 0; i < staleDocs.length; i += BATCH_SIZE) {
+      const batch = db.batch();
+      for (const doc of staleDocs.slice(i, i + BATCH_SIZE)) {
+        batch.delete(doc.ref);
+      }
+      await batch.commit();
+    }
   }
 
   console.log('Done.');
