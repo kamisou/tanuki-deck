@@ -1,4 +1,4 @@
-# 日本語 — Japanese Learning App
+# 日本語 — Tanuki Deck
 
 A Flutter Android app for learning Japanese **kanji** and **vocabulary**
 in a WaniKani-style spaced-repetition flow. The defining difference: **meanings
