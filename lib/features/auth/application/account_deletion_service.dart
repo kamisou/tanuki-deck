@@ -6,7 +6,7 @@ import '../../../core/firebase/firebase_providers.dart';
 
 /// Permanently deletes the signed-in user's account and data — entirely
 /// client-side, no backend. It removes the Firestore `users/{uid}` subtree this
-/// app writes (the `progress` and `activity` subcollections, then the user doc)
+/// app writes (the `progress`, `activity` and `notes` subcollections, then the user doc)
 /// and finally deletes the Firebase Auth user itself. The caller signs out
 /// afterwards (the router then redirects to sign-in).
 ///
@@ -22,7 +22,7 @@ class AccountDeletionService {
   final FirebaseFirestore _firestore;
 
   /// The per-user subcollections this app creates under `users/{uid}`.
-  static const _subcollections = ['progress', 'activity'];
+  static const _subcollections = ['progress', 'activity', 'notes'];
 
   Future<void> deleteAccount() async {
     final user = _auth.currentUser;
